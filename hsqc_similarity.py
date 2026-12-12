@@ -19,7 +19,7 @@ from typing import Iterable
 
 import numpy as np
 
-from spectrum_similarity import _number, parse_jcamp, upper_envelope
+from spectrum_similarity import _number, _processed_dtype, parse_jcamp, upper_envelope
 
 
 @dataclass(frozen=True)
@@ -99,9 +99,7 @@ def read_bruker_2d(path: str | Path, procno: int | None = None) -> Spectrum2D:
     xdim_f2 = int(_number(procs, "XDIM", si_f2))
     xdim_f1 = int(_number(proc2s, "XDIM", si_f1))
 
-    endian = ">" if int(_number(procs, "BYTORDP", 0)) else "<"
-    dtyp = int(_number(procs, "DTYPP", 0))
-    dtype = np.dtype(f"{endian}{'f8' if dtyp == 2 else 'i4'}")
+    dtype = _processed_dtype(procs)
 
     count = si_f1 * si_f2
     raw = np.fromfile(data_path, dtype=dtype, count=count).astype(np.float64)
