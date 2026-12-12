@@ -19,7 +19,7 @@ from typing import Iterable
 
 import numpy as np
 
-from spectrum_similarity import _number, parse_jcamp, upper_envelope
+from spectrum_similarity import _number, _processed_dtype, parse_jcamp, upper_envelope
 
 
 @dataclass(frozen=True)
@@ -36,12 +36,14 @@ def find_processed_2rr(path: Path, procno: int | None = None) -> Path:
     candidates: list[Path] = []
     if procno is not None:
         candidates.extend([path / "pdata" / str(procno) / "2rr", path / str(procno) / "2rr"])
-    candidates.extend(sorted(path.glob("pdata/*/2rr")))
-    candidates.extend(sorted(path.glob("*/2rr")))
+    else:
+        candidates.extend(sorted(path.glob("pdata/*/2rr")))
+        candidates.extend(sorted(path.glob("*/2rr")))
     for candidate in candidates:
         if candidate.is_file():
             return candidate
-    raise FileNotFoundError(f"Could not find processed Bruker 2D file '2rr' under {path}")
+    requested = f" for procno {procno}" if procno is not None else ""
+    raise FileNotFoundError(f"Could not find processed Bruker 2D file '2rr'{requested} under {path}")
 
 
 def _axis_ppm(procs: dict[str, object], size: int) -> np.ndarray:
@@ -97,9 +99,7 @@ def read_bruker_2d(path: str | Path, procno: int | None = None) -> Spectrum2D:
     xdim_f2 = int(_number(procs, "XDIM", si_f2))
     xdim_f1 = int(_number(proc2s, "XDIM", si_f1))
 
-    endian = ">" if int(_number(procs, "BYTORDP", 0)) else "<"
-    dtyp = int(_number(procs, "DTYPP", 0))
-    dtype = np.dtype(f"{endian}{'f8' if dtyp == 2 else 'i4'}")
+    dtype = _processed_dtype(procs)
 
     count = si_f1 * si_f2
     raw = np.fromfile(data_path, dtype=dtype, count=count).astype(np.float64)

@@ -74,18 +74,32 @@ def _number(params: dict[str, object], key: str, default: float | None = None) -
     return float(value)
 
 
+def _processed_dtype(procs: dict[str, object]) -> np.dtype:
+    byte_order = _number(procs, "BYTORDP", 0)
+    if byte_order not in (0, 1):
+        raise ValueError(f"Unsupported Bruker BYTORDP: {byte_order}")
+    endian = ">" if byte_order == 1 else "<"
+    dtyp = _number(procs, "DTYPP", 0)
+    formats = {0: "i4", 1: "f4", 2: "f8"}
+    if dtyp not in formats:
+        raise ValueError(f"Unsupported Bruker DTYPP: {dtyp}")
+    return np.dtype(endian + formats[int(dtyp)])
+
+
 def find_processed_1r(path: Path, procno: int | None = None) -> Path:
     if path.is_file() and path.name == "1r":
         return path
     candidates: list[Path] = []
     if procno is not None:
         candidates.extend([path / "pdata" / str(procno) / "1r", path / str(procno) / "1r"])
-    candidates.extend(sorted(path.glob("pdata/*/1r")))
-    candidates.extend(sorted(path.glob("*/1r")))
+    else:
+        candidates.extend(sorted(path.glob("pdata/*/1r")))
+        candidates.extend(sorted(path.glob("*/1r")))
     for candidate in candidates:
         if candidate.is_file():
             return candidate
-    raise FileNotFoundError(f"Could not find processed Bruker 1D file '1r' under {path}")
+    requested = f" for procno {procno}" if procno is not None else ""
+    raise FileNotFoundError(f"Could not find processed Bruker 1D file '1r'{requested} under {path}")
 
 
 def read_bruker_1d(path: str | Path, procno: int | None = None) -> Spectrum:
@@ -100,9 +114,7 @@ def read_bruker_1d(path: str | Path, procno: int | None = None) -> Spectrum:
     offset = _number(procs, "OFFSET")
     sw_hz = _number(procs, "SW_p")
     sf_mhz = _number(procs, "SF")
-    endian = ">" if int(_number(procs, "BYTORDP", 0)) else "<"
-    dtyp = int(_number(procs, "DTYPP", 0))
-    dtype = np.dtype(f"{endian}{'f8' if dtyp == 2 else 'i4'}")
+    dtype = _processed_dtype(procs)
 
     intensity = np.fromfile(data_path, dtype=dtype, count=size).astype(np.float64)
     if intensity.size != size:
