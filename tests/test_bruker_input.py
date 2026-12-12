@@ -45,3 +45,15 @@ def test_float_intensities(processed, code, dtype):
 def test_unknown_data_type(processed, code):
     with pytest.raises(ValueError, match="DTYPP"):
         processed(f"##$DTYPP= {code}\n", np.zeros(4, dtype="<i4"))
+
+
+def test_big_endian_float(processed):
+    data = np.array([1.25, -2.5, 0.5, 4], dtype=">f4")
+    result = processed("##$DTYPP= 1\n##$BYTORDP= 1\n", data)
+    np.testing.assert_array_equal(result.ravel(), data[:result.size])
+
+
+@pytest.mark.parametrize("order", [-1, 0.5, 3])
+def test_unknown_byte_order(processed, order):
+    with pytest.raises(ValueError, match="BYTORDP"):
+        processed(f"##$BYTORDP= {order}\n", np.zeros(4, dtype="<i4"))

@@ -75,7 +75,10 @@ def _number(params: dict[str, object], key: str, default: float | None = None) -
 
 
 def _processed_dtype(procs: dict[str, object]) -> np.dtype:
-    endian = ">" if int(_number(procs, "BYTORDP", 0)) else "<"
+    byte_order = _number(procs, "BYTORDP", 0)
+    if byte_order not in (0, 1):
+        raise ValueError(f"Unsupported Bruker BYTORDP: {byte_order}")
+    endian = ">" if byte_order == 1 else "<"
     dtyp = _number(procs, "DTYPP", 0)
     formats = {0: "i4", 1: "f4", 2: "f8"}
     if dtyp not in formats:
