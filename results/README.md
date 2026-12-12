@@ -23,48 +23,27 @@ Raw data: [`method_comparison.csv`](method_comparison.csv),
 | comparison | bin (Bodis 2009) | bin + 45° | tree (Castillo 2013) | NN (Pierens 2012) | ECHOS (Amezcua 2013) | **STCC (this work)** |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2 vs 2 (self) | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | **1.0000** |
-| 2 vs 4 (+B12) | 0.8106 | 0.8385 | 0.9401 | 0.9925 | 0.8813 | **0.9662** |
-| 2 vs 6 (+NB91) | 0.7739 | 0.7990 | 0.8619 | 0.9981 | 0.9537 | **0.9594** |
-| 2 vs 8 (+benz) | 0.8274 | 0.8570 | 0.9443 | 0.9877 | 0.8579 | **0.9485** |
-| 2 vs 10 (+GB001) | 0.8164 | 0.8555 | 0.9179 | 0.9848 | 0.7836 | **0.8972** |
-| 2 vs 12 (+PF1) | 0.7637 | 0.7912 | 0.8760 | 0.9978 | 0.9392 | **0.9558** |
-| 2 vs 14 (+PF2) | 0.7320 | 0.7654 | 0.8624 | 0.9851 | 0.8133 | **0.8911** |
-| **2 vs OAA (different protein)** | 0.4949 | 0.5681 | 0.8721 | 0.9550 | 0.1024 | **0.1815** |
-| separation (mean same − different) | 0.29 | 0.25 | 0.03 | 0.04 | 0.77 | **0.75** |
-| worst-case margin (min same − different) | 0.24 | 0.20 | −0.01 | 0.03 | 0.68 | **0.71** |
+| 2 vs 4 | 0.9224 | 0.9420 | 0.9656 | 0.9953 | 0.9512 | **0.9819** |
+| 2 vs 6 | 0.9100 | 0.9331 | 0.9751 | 0.9934 | 0.9217 | **0.9663** |
+| 2 vs 8 | 0.8850 | 0.9123 | 0.9553 | 0.9914 | 0.8949 | **0.9499** |
+| 2 vs 10 | 0.8865 | 0.9159 | 0.9642 | 0.9910 | 0.8899 | **0.9467** |
+| 2 vs 12 | 0.8670 | 0.8965 | 0.9548 | 0.9895 | 0.8588 | **0.9262** |
+| 2 vs 14 | 0.8555 | 0.8892 | 0.9606 | 0.9878 | 0.8341 | **0.9090** |
+| **2 vs OAA (different protein)** | 0.4606 | 0.5211 | 0.7925 | 0.9586 | 0.1187 | **0.1949** |
+| separation (mean same − different) | 0.43 | 0.39 | 0.17 | 0.03 | 0.77 | **0.75** |
+| worst-case margin (min same − different) | 0.39 | 0.37 | 0.16 | 0.03 | 0.72 | **0.71** |
 
 ## Conclusion
 
-All methods self-score exactly 1. On this **dense protein `1H-15N` amide HSQC** the
-new **Shift-Tolerant Correlation Coefficient (STCC)** — mean-centred normalized
-cross-correlation of physical-linewidth-rendered spectra — separates same-protein
-from different-protein spectra **~2.6× better than the previous best** (0.75 vs the
-bin method's 0.29), and pushes the different protein (0.18) clearly below **every**
-same-protein score. The old bin method left the different protein (0.49) close to
-the worst same-protein point (0.73); STCC opens a wide gap.
+These six ligand points are the first six of the 23-point PRL3–olsalazine series below.
+STCC gives higher separation than binning (0.75 vs 0.43), tree scoring (0.17)
+and nearest neighbours (0.03). All six methods put OAA below every titration score.
 
-**ECHOS baseline.** The ECHOS column is the Pearson correlation of Amezcua & Szabo
-(J Pharm Sci 2013; ECHOS-NMR, higher-order-structure comparability of biologics)
-on the same shared grid with their 5-point box bin and *no* Gaussian lineshape —
-STCC minus the blur (`echos_similarity`, `--method echos`). It separates as well
-as STCC (0.77 vs 0.75) with a slightly smaller margin (0.68 vs 0.71) and a rougher
-titration trajectory (0.78–0.95 vs 0.89–0.97), so on this benchmark the
-discrimination comes from the mean-centred correlation and the lineshape adds a
-graded response to drift rather than a larger gap.
-
-The bin method is shift-**brittle** (hard bin edges split peaks the titration
-nudges); the tree and nearest-neighbour methods are shift-**blind** (a dense
-fingerprint gives every peak a near neighbour, so both saturate near 1, separation
-≈ 0.03–0.04). STCC sits between: the Gaussian render gives graded shift tolerance (a
-small titration drift lowers the correlation smoothly), while mean-centring at zero
-lag rewards *co-located* intensity and penalises intensity where the other spectrum
-is empty — so a differently-scattered protein genuinely decorrelates instead of
-finding coincidental near-matches.
-
-**Robustness.** STCC beats the bin method across the whole physical blur range: at
-`sigma = 0.02–0.04 / 0.20–0.40` ppm separation is 0.71–0.77, and even coarsened to
-the bin method's own resolution (`0.10 / 1.0`) it still wins (0.36 vs 0.29). The
-separation is not an artefact of one tuned parameter.
+ECHOS uses Pearson correlation after five-point box binning. It scores both the
+titration (0.83–0.95 vs 0.91–0.98) and OAA (0.12 vs 0.19) lower than STCC.
+Its separation is slightly higher (0.77 vs 0.75) and the margins are similar
+(0.7154 vs 0.7141). The un-centred cosine gives 0.60 separation and 0.57 margin.
+The JSON also contains the post hoc Local Contrast scores, excluded from the primary comparison.
 
 Pick the method by regime: **STCC for dense protein fingerprints and titration
 tracking**; the bin method remains a solid resolution-scanning baseline. Tree and

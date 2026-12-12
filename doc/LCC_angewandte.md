@@ -29,8 +29,8 @@ sample, while unrelated peaks can coincide in crowded spectra. The Shift-Toleran
 Coefficient (STCC) addresses both problems by rendering two HSQC spectra on a shared grid,
 applying Gaussian smoothing based on linewidth and expected drift, and computing their
 mean-centred correlation at zero lag. In a dense protein $^1$H–$^{15}$N comparison, the difference
-between mean same-protein and different-protein scores was 0.75 for STCC and 0.59 without
-mean-centring. In a second PRL3 series, both decoys scored below every titration point.
+between mean same-protein and different-protein scores was 0.75 for STCC and 0.60 without
+mean-centring. In the full PRL3 series, both decoys scored below every titration point.
 These protein comparisons are descriptive. On sparse $^1$H–$^{13}$C spectra from five compounds,
 the gap between the lowest same-compound and highest different-compound scores was 0.37 for
 STCC and 0.06 for ECHOS-NMR. A post hoc local-contrast extension increased mean separation by
@@ -106,9 +106,8 @@ shift-**brittle**. The quad-tree method of Castillo et al. encodes a spectrum as
 centre-of-mass tree and compares trees node-by-node with a shift-tolerant node score,$^{[25]}$
 and the peak method of Pierens et al. picks peaks and matches each to its nearest neighbour in
 the other spectrum.$^{[26]}$ Both build in genuine shift tolerance — but in a crowded window
-every peak has *some* near neighbour and every spectrum a similar mass-centre structure, so both
-saturate near unity and retain almost no contrast between related and unrelated spectra. They
-are shift-**blind**. A fourth measure comes from biologics comparability rather than from
+coincidental matches can reduce contrast, particularly for nearest neighbours.
+A fourth measure comes from biologics comparability rather than from
 dereplication: ECHOS-NMR (easy comparability of higher-order structure by NMR) of Amezcua and
 Szabo scores two spectra by the Pearson correlation of their point-by-point intensities after a
 five-point box average, and reports $1-R$,$^{[27]}$ a statistic later applied to 2D-HSQC titrations
@@ -204,19 +203,17 @@ method-specific automatic overlap or alignment is used.
 *Dense protein $^1$H–$^{15}$N.* The reference is the apo spectrum of the phosphatase PRL3,
 compared with six spectra of the same protein along a ligand titration (which should score high)
 and with a **different** protein (which should score low), inside a
-$^1$H 6.5–10 $\times$ $^{15}$N 105–130 ppm window. STCC scores the same protein 0.94 (range
-0.89–0.97) and the different protein 0.18, a margin of 0.71 — three times the bin method's margin of 0.24,
-the strongest of the dereplication measures. Mean-centring earns that gap: replacing it with an
-un-centred cosine overlap on the *same* images drops the separation from 0.75 to 0.59. The ECHOS
-baseline — the same mean-centred correlation on the same grid, but with ECHOS's five-point box bin in
-place of the lineshape blur — confirms where the gain lives: it separates as well as STCC (0.77 vs
-0.75) with a slightly smaller margin (0.68 vs 0.71), so on this benchmark the discrimination comes
-from the centred correlation that ECHOS already has, and the lineshape adds a smoother, graded
-response rather than a larger gap. These comparisons use the settings in Table S1.
+$^1$H 6.5–10 $\times$ $^{15}$N 105–130 ppm window. STCC scores the same protein 0.95 (range
+0.91–0.98) and the different protein 0.19. Its margin is 0.71 versus 0.39 for binning.
+Replacing mean-centred correlation with un-centred cosine on the same images reduces
+separation from 0.75 to 0.60. ECHOS uses a five-point box bin instead of Gaussian blur.
+It gives slightly higher separation (0.77 vs 0.75) and a similar margin (0.7154 vs 0.7141).
+STCC keeps titration scores higher but also scores the decoy higher. These comparisons
+use the settings in Table S1.
 
-*A second decoy protein and an independent titration.* Because that margin is measured against a
-single decoy protein, we tested whether STCC's advantage survives a harder, self-contained design:
-an independent PRL3 apo→olsalazine titration (23 points, from a 500 µM sample) scored against
+*Extending the titration and adding a second decoy.* The six comparisons above use the
+first six ligand points of the PRL3 apo→olsalazine series. We then used all 23 points
+from the same 500 µM sample and compared the reference with
 **two** distinct decoy folds — OAA and the kinase-domain EphB3 — inside the same window (Table 2;
 Supporting Information). As ligand is added the chemical-shift perturbation grows and STCC decays
 **smoothly** from 0.98 to a plateau near 0.82 — its graded shift tolerance acting on a real
@@ -237,10 +234,10 @@ excluded on inspection as a byte-identical duplicate; Supporting Information), a
 method to score the 5 same-compound pairs above the 40 different-compound pairs, inside a
 $^1$H 0–10 $\times$ $^{13}$C 0–165 ppm window. The peak lists are rasterized as sticks, after which
 each method applies its own shift-tolerance processing, so no method receives a pre-blurred input.
-Among the primary methods STCC again leads (mean same 0.746, mean different 0.0016, separation
+Among the primary methods STCC leads (mean same 0.746, mean different 0.0016, separation
 0.745, margin 0.374). The bin method is far stronger here than on the dense
-fingerprint (separation 0.67 vs 0.29): with few, well-separated peaks its hard bins rarely straddle a peak. The ECHOS
-baseline, which tied STCC on the dense protein, now falls behind (separation 0.67, margin 0.06):
+fingerprint (separation 0.67 vs 0.43): with few, well-separated peaks its hard bins rarely straddle a peak. The ECHOS
+baseline, which slightly exceeded STCC on the dense protein, now falls behind (separation 0.67, margin 0.06):
 without a lineshape its box bin scores the offset menthol pair 0.06 where STCC scores 0.42 (the
 rotenone pair, whose peak positions agree, scores 0.39 under both), so here it is the Gaussian blur, not mean-centring, that keeps the same compound above every
 different one. The
@@ -276,7 +273,7 @@ rejection FPR without a loss in the other regime; that condition is not met here
 
 Across both regimes, default STCC beats the saturating tree and nearest-neighbour methods while
 retaining graded shift tolerance, and it matches or exceeds the bin method. Its two ablations are
-complementary: mean-centring carries the dense fingerprint (cosine 0.59 vs 0.75) and the lineshape
+complementary: mean-centring carries the dense fingerprint (cosine 0.60 vs 0.75) and the lineshape
 carries the sparse one (ECHOS margin 0.06 vs 0.37). The post hoc
 Local-Contrast extension improves descriptive separation and margin on the expanded dense and
 sparse benchmarks, but it does not improve held-out threshold error or rejection FPR and is
@@ -337,7 +334,7 @@ everything.](../results/lcc_schematic.png)
 the primary methods on the two benchmarks: dense protein $^1$H–$^{15}$N (left of each pair) and sparse
 small-molecule $^1$H–$^{13}$C (right). STCC and ECHOS score 0.75 and 0.77 on the dense comparison.
 The un-centred cosine (an ablation of STCC without mean-centring) matches
-STCC closely on the sparse regime (0.74 vs 0.74) but falls from 0.75 to 0.59 on the dense fingerprint, isolating
+STCC closely on the sparse regime (0.74 vs 0.74) but falls from 0.75 to 0.60 on the dense fingerprint, isolating
 mean-centring as the step that rescues discrimination when peaks
 crowd. ECHOS scores 0.67 on the sparse set. The experimental Local-Contrast extension is reported in Table 2 and the Supporting
 Information rather than mixed into this original dense comparison.](../results/comparison_all.png)
@@ -348,7 +345,7 @@ compounds), including experimental Local Contrast (purple) and the ECHOS baselin
 (0.31–0.97) is the widest because its offset menthol pair collapses. The paired Local Contrast − STCC gain
 is $\Delta=0.076$ ($[0.001,0.206]$), while both variants have identical perfect ranking and zero
 held-out threshold error (Table S9). **(b)** Replacing mean-centred STCC with the un-centred cosine
-costs 0.16 of separation on the dense protein fingerprint (0.75→0.59) but only 0.0002 on the sparse
+costs 0.15 of separation on the dense protein fingerprint (0.75→0.60) but only 0.0002 on the sparse
 stick set (0.7447→0.7445), showing where global mean-centring matters.](../results/fig3_stats_ablation.png)
 
 **Table 1.** Separation and worst-case margin for the primary methods on both regimes, computed from
@@ -356,19 +353,18 @@ unrounded scores. Higher is better; every method self-scores 1.00.
 
 | Method | $^1$H–$^{15}$N sep | margin | $^1$H–$^{13}$C sep | margin |
 | --- | :---: | :---: | :---: | :---: |
-| Bin (Bodis, 2009) | 0.29 | 0.24 | 0.67 | 0.21 |
-| Bin + 45° rotation | 0.25 | 0.20 | 0.67 | 0.19 |
-| Quad-tree (Castillo, 2013) | 0.03 | −0.01 | 0.41 | 0.07 |
-| Nearest neighbour (Pierens, 2012) | 0.04 | 0.03 | 0.10 | 0.04 |
-| Cosine, un-centred (STCC ablation) | 0.59 | — | 0.74 | 0.37 |
-| ECHOS (Amezcua, 2013; box bin, no lineshape) | 0.77 | 0.68 | 0.67 | 0.06 |
+| Bin (Bodis, 2009) | 0.43 | 0.39 | 0.67 | 0.21 |
+| Bin + 45° rotation | 0.39 | 0.37 | 0.67 | 0.19 |
+| Quad-tree (Castillo, 2013) | 0.17 | 0.16 | 0.41 | 0.07 |
+| Nearest neighbour (Pierens, 2012) | 0.03 | 0.03 | 0.10 | 0.04 |
+| Cosine, un-centred (STCC ablation) | 0.60 | 0.57 | 0.74 | 0.37 |
+| ECHOS (Amezcua, 2013; box bin, no lineshape) | 0.77 | 0.72 | 0.67 | 0.06 |
 | **STCC (this work)** | **0.75** | **0.71** | **0.74** | **0.37** |
 
 The un-centred cosine is STCC without mean-centring, on the same rendered/blurred images, and ECHOS
 is STCC without the lineshape blur (Pearson on a five-point box bin, as published$^{[27]}$); each is an
 ablation of one STCC ingredient. For dense scores see `results/method_comparison.json`
-(`bench.py`). The exception is the cosine separation, available only as a rounded summary
-in `results/comparison_all.json`; the corresponding margin is unavailable (—).
+(`bench.py --json`), including the un-centred cosine separation and margin.
 The $^1$H–$^{13}$C benchmark uses 5 same-compound pairs and 40
 different-compound pairs; a nominal sixth pair (olivetol) was excluded as a byte-identical
 duplicate. On the current stick-input sparse benchmark, compound-cluster 95% CIs are 0.508–0.982
@@ -412,7 +408,7 @@ folds. The candidate suppresses both decoys more strongly, raising separation fr
 margin from 0.41 to 0.52. It is nevertheless reported as an experimental, post hoc extension: the
 held-out sparse operating metrics below do not improve over default STCC. The STCC numbers are lower
 than the single-decoy benchmark (Table 1) because this test is harder on both axes: the olsalazine
-titration reaches larger shifts (min same 0.82 vs 0.89) and EphB3 is a tougher decoy than OAA
+titration reaches larger shifts (min same 0.82 vs 0.91) and EphB3 is a tougher decoy than OAA
 (0.41 vs 0.19).
 
 ## Supporting Information

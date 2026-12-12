@@ -39,7 +39,7 @@ https://github.com/deepnmr/spectra_similarity_tool. Both STCC variants are imple
 - **S3** Lineshape blur
 - **S4** Mean-centring, the STCC score and experimental Local Contrast
 - **S5** Properties (with proofs)
-- **S6** Why STCC beats the existing methods
+- **S6** Shift tolerance and discrimination
 - **S7** Parameters
 - **S8** Benchmark 1 — dense protein $^1$H–$^{15}$N
 - **S9** Benchmark 2 — sparse small-molecule $^1$H–$^{13}$C
@@ -241,21 +241,16 @@ related-above-unrelated ordering after broad baseline and noise are added, a sco
 $10^{-3}$ when each render step is halved, and explicit errors for non-finite data or non-positive
 finite blur/step values. A zero feature norm returns 0 as stated above.
 
-## S6 Why STCC beats the existing methods
+## S6 Shift tolerance and discrimination
 
-The three source methods fail in *opposite* ways: the bin method [2] is shift-**brittle** (a peak
-straddling a bin edge splits its mass, so a small titration drift drops the score in a
-discontinuous jump), while the tree [6,7] and nearest-neighbour (NN) [8] methods are shift-**blind** (in a
-dense fingerprint every peak has a near neighbour, so both saturate near 1). STCC sits between them
-via three mechanisms.
+Hard bin boundaries [2] can split peak mass as a peak shifts. The tree [6,7] and
+nearest-neighbour (NN) [8] methods tolerate shifts but can give high scores to unrelated
+crowded spectra. STCC uses three mechanisms to balance these effects.
 
-![**Figure S5.** The two opposite failure modes, on the dense $^1$H–$^{15}$N benchmark (Table S2).
-For each method the shaded **band** spans the same-protein similarities (the titration series) and
-the red marker is the **different protein**. The bin method is shift-**brittle** — a physical
-titration drift erodes its same-protein scores down to 0.73–0.83, the lowest band shown. The tree
-and NN methods are shift-**blind** — the different protein sits *inside* (tree) or right at (NN) the
-same-protein band, so it is not separated. Only STCC pushes the different protein (0.18) below
-*every* same-protein score, opening a wide clean gap.](../results/si_failuremodes.png)
+![**Figure S5.** Dense protein comparison (Table S2). Each band spans six same-protein
+scores. The red triangle marks OAA, below every band. The margin is smallest for NN
+(0.03), followed by tree (0.16) and binning (0.39). STCC has the largest margin among
+these four methods (0.71).](../results/si_failuremodes.png)
 
 **(a) Graded shift tolerance.** Model a peak as a point mass; after the blur it is a Gaussian of
 width $\sigma$. Two copies of one peak displaced by $(\Delta_{F2}, \Delta_{F1})$ contribute to the
@@ -299,7 +294,7 @@ a cell where one spectrum has a peak (value above its mean) and the other is emp
 its mean) contributes a **negative** product and *lowers* $S$. Intensity that is not co-located is
 therefore actively penalized — a differently-scattered protein cannot hide behind coincidental
 proximity the way it does under NN's one-way nearest-neighbour distance. This mean-centring step is
-worth $\approx +0.16$ of separation over an un-centred overlap on the protein benchmark (§S10).
+worth $\approx +0.15$ of separation over an un-centred overlap on the protein benchmark (§S10).
 
 ![**Figure S8.** Why mean-centring is the discriminating step (1-D cross-section). Two images
 $\widehat{G}_X$ (blue) and $\widehat{G}_Y$ (orange) and their elementwise product (red $=$ positive,
@@ -371,30 +366,26 @@ self-score exactly 1.
 | comparison | Bin (Bodis 2009) | Bin + 45° | Tree (Castillo 2013) | NN (Pierens 2012) | ECHOS (Amezcua 2013) | **STCC** |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
 | 2 vs 2 (self) | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | **1.0000** |
-| 2 vs 4 (+B12) | 0.8106 | 0.8385 | 0.9401 | 0.9925 | 0.8813 | **0.9662** |
-| 2 vs 6 (+NB91) | 0.7739 | 0.7990 | 0.8619 | 0.9981 | 0.9537 | **0.9594** |
-| 2 vs 8 (+benz) | 0.8274 | 0.8570 | 0.9443 | 0.9877 | 0.8579 | **0.9485** |
-| 2 vs 10 (+GB001) | 0.8164 | 0.8555 | 0.9179 | 0.9848 | 0.7836 | **0.8972** |
-| 2 vs 12 (+PF1) | 0.7637 | 0.7912 | 0.8760 | 0.9978 | 0.9392 | **0.9558** |
-| 2 vs 14 (+PF2) | 0.7320 | 0.7654 | 0.8624 | 0.9851 | 0.8133 | **0.8911** |
-| **2 vs OAA** | 0.4949 | 0.5681 | 0.8721 | 0.9550 | 0.1024 | **0.1815** |
-| separation | 0.29 | 0.25 | 0.03 | 0.04 | 0.77 | **0.75** |
-| margin | 0.24 | 0.20 | −0.01 | 0.03 | 0.68 | **0.71** |
+| 2 vs 4 | 0.9224 | 0.9420 | 0.9656 | 0.9953 | 0.9512 | **0.9819** |
+| 2 vs 6 | 0.9100 | 0.9331 | 0.9751 | 0.9934 | 0.9217 | **0.9663** |
+| 2 vs 8 | 0.8850 | 0.9123 | 0.9553 | 0.9914 | 0.8949 | **0.9499** |
+| 2 vs 10 | 0.8865 | 0.9159 | 0.9642 | 0.9910 | 0.8899 | **0.9467** |
+| 2 vs 12 | 0.8670 | 0.8965 | 0.9548 | 0.9895 | 0.8588 | **0.9262** |
+| 2 vs 14 | 0.8555 | 0.8892 | 0.9606 | 0.9878 | 0.8341 | **0.9090** |
+| **2 vs OAA** | 0.4606 | 0.5211 | 0.7925 | 0.9586 | 0.1187 | **0.1949** |
+| separation | 0.43 | 0.39 | 0.17 | 0.03 | 0.77 | **0.75** |
+| margin | 0.39 | 0.37 | 0.16 | 0.03 | 0.72 | **0.71** |
 
-STCC separates same-protein from different-protein spectra $\approx 2.6\times$ better in separation
-(0.75 vs 0.29) than the best dereplication measure, pushing the different protein (0.18) below *every*
-same-protein score. The old bin
-method left the different protein (0.49) close to the worst same-protein point (0.73); STCC opens a
-wide gap. The ECHOS column is the Pearson correlation of Amezcua and Szabo [39] evaluated on the
-same shared grid with their five-point box bin and no Gaussian blur (`echos_similarity` in
-`hsqc_lcc.py`): it reaches the same separation (0.77) with a slightly smaller margin (0.68) and a
-rougher titration trajectory (0.78–0.95 versus STCC's 0.89–0.97), which is the box bin's hard-edge
-response to the ligand-induced drift (§S10).
+STCC gives higher separation than binning (0.75 vs 0.43). ECHOS uses the Pearson
+correlation of Amezcua and Szabo [39] on the shared grid with a five-point box bin
+and no Gaussian blur. Its separation is slightly higher than STCC's (0.77 vs 0.75),
+with a similar margin (0.7154 vs 0.7141). Its titration scores are lower
+(0.83–0.95 vs 0.91–0.98), as is its OAA score (0.12 vs 0.19).
 
 **Expanded benchmark — a second decoy protein.** The benchmark above scores against a single decoy
-(OAA). To give the negative side a distribution over distinct folds — and to make the dense test
-self-contained — we added an independent PRL3 apo→olsalazine titration (500 µM PRL3(4–159), 23
-points from exp 4 to exp 48) and a second decoy protein, the kinase domain **EphB3**, all read as
+(OAA) and the first six ligand points of the same series used below. We extended
+this PRL3 apo→olsalazine titration (500 µM PRL3(4–159), 23
+points from exp 4 to exp 48) and added a second decoy protein, the kinase domain **EphB3**, all read as
 processed Bruker spectra in the same $^1$H 6.5–10 $\times$ $^{15}$N 105–130 window
 (`bench_nhsqc.py`). As the ligand is titrated the chemical-shift perturbation grows and STCC decays
 **smoothly** from 0.98 to a plateau near 0.82 (Table S4), the graded shift tolerance of §S6a acting
@@ -408,7 +399,7 @@ expanded set its separation (0.60) and margin (0.46) exceed STCC's (0.57, 0.41):
 the lineshape blur costs more on the decoy side than it earns on the titration side. Local Contrast
 suppresses the decoys further (0.02 and 0.14), raising separation to 0.67 and margin to 0.52.
 STCC's absolute margin is smaller than the six-point single-decoy benchmark (0.71) because this test is harder on both
-axes — a longer titration reaching larger shifts (min same 0.82 vs 0.89) and a tougher decoy
+axes — a longer titration reaching larger shifts (min same 0.82 vs 0.91) and a tougher decoy
 (EphB3 0.41 vs OAA 0.19). Local Contrast is reported separately as a post hoc experimental
 candidate rather than used to redefine the primary comparison.
 
@@ -519,7 +510,7 @@ saturation mechanism as in the protein case.
 
 **Ablation — mean-centring is the discriminating step, in the dense regime.** Replacing the
 mean-centred correlation (Eq. S7) with an un-centred cosine overlap on the *same* rendered/blurred
-images drops the dense-protein separation from **0.75 to 0.59**, confirming mean-centring (§S6b) as
+images drops the dense-protein separation from **0.75 to 0.60**, confirming mean-centring (§S6b) as
 the operation that turns overlap into discrimination when the amide fingerprint is crowded. In the
 **sparse** $^1$H–$^{13}$C regime, by contrast, the un-centred cosine and centred STCC nearly coincide
 (separation **0.74445 vs 0.74466**; Table S5, Table S6): where crosspeaks rarely overlap there is
@@ -533,10 +524,10 @@ complementary ablation keeps the mean-centred correlation and removes the Gaussi
 is exactly ECHOS-NMR [39], the Pearson correlation of five-point box-binned spectra that Amezcua and
 Szabo introduced for the higher-order-structure comparability of biologics and that has since been
 applied to 2D-HSQC titrations [40] and to diffusion-filtered 1D protein-observed screening [41].
-Evaluated on the same shared grid (`echos_similarity`), ECHOS matches STCC's separation on the
+Evaluated on the same shared grid (`echos_similarity`), ECHOS slightly exceeds STCC's separation on the
 single-decoy benchmark (0.77 vs 0.75; Table S2) and exceeds it on the two-decoy benchmark (0.60 vs
-0.57; Table S3), while its same-protein scores fall lower and less smoothly along the titration
-(0.78–0.95 vs 0.89–0.97; min same 0.71 vs 0.82 on the 23-point titration). STCC therefore inherits
+0.57; Table S3), while its same-protein scores fall lower along the titration
+(0.83–0.95 vs 0.91–0.98; min same 0.71 vs 0.82 on the 23-point titration). STCC therefore inherits
 its discrimination from the centred correlation that ECHOS already computes; what the lineshape
 adds is the graded, monotone response to drift of §S6a (and Figure 1b), which keeps a titrating
 sample high, at the cost of a slightly higher decoy score. In the sparse $^1$H–$^{13}$C regime the
@@ -552,7 +543,7 @@ separation/margin from STCC's 0.567/0.405 to 0.672/0.523. On the stick-input spa
 increases 0.745/0.374 to 0.820/0.434, driven especially by the rotenone pair (0.388→0.727),
 whose two peak lists differ in intensity encoding rather than in peak position. These are composite results for square-root compression *together with* fixed-scale
 local background subtraction; the present experiment does not assign the gain to either component
-alone. Its representative runtime is 1.34$\times$ STCC. The candidate remains experimental because
+alone. The candidate remains experimental because
 the held-out operating metrics tie default STCC (§S13).
 
 **Table S7.** Direct comparison of default STCC and its experimental Local-Contrast extension.

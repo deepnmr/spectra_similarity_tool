@@ -257,32 +257,23 @@ differently (`separation` = mean same-protein score − different-protein score;
 
 | method | self | mean same | different | separation | margin |
 | --- | --- | --- | --- | --- | --- |
-| Bin (Bodis 2009) | 1.00 | 0.79 | 0.49 | 0.29 | 0.24 |
-| Bin + 45° rotation | 1.00 | 0.82 | 0.57 | 0.25 | 0.20 |
-| Quad-tree (Castillo 2013) | 1.00 | 0.90 | 0.87 | 0.03 | −0.01 |
-| Nearest-neighbour (Pierens 2012) | 1.00 | 0.99 | 0.96 | 0.04 | 0.03 |
-| ECHOS (Amezcua 2013; box bin, no lineshape) | 1.00 | 0.87 | 0.10 | 0.77 | 0.68 |
-| **STCC (this work)** | 1.00 | **0.94** | **0.18** | **0.75** | **0.71** |
+| Bin (Bodis 2009) | 1.00 | 0.89 | 0.46 | 0.43 | 0.39 |
+| Bin + 45° rotation | 1.00 | 0.91 | 0.52 | 0.39 | 0.37 |
+| Quad-tree (Castillo 2013) | 1.00 | 0.96 | 0.79 | 0.17 | 0.16 |
+| Nearest-neighbour (Pierens 2012) | 1.00 | 0.99 | 0.96 | 0.03 | 0.03 |
+| ECHOS (Amezcua 2013; box bin, no lineshape) | 1.00 | 0.89 | 0.12 | 0.77 | 0.72 |
+| **STCC (this work)** | 1.00 | **0.95** | **0.19** | **0.75** | **0.71** |
 
-STCC separates same-protein from different-protein spectra ~2.6× better than the
-best dereplication measure (bin) and pushes the different protein (0.18) below *every* same-protein
-score. The ECHOS row (`--method echos`) is the Pearson correlation of Amezcua & Szabo
-(J Pharm Sci 2013, the ECHOS-NMR comparability test for biologics) on the same shared grid with
-their 5-point box bin and no Gaussian blur — i.e. STCC minus the lineshape. It separates as well as
-STCC (0.77) with a slightly smaller margin (0.68) and a rougher titration (0.78–0.95 vs 0.89–0.97):
-the discrimination comes from the mean-centred correlation ECHOS already has; the lineshape blur
-adds the graded response to drift, not a larger gap. On the expanded two-decoy benchmark ECHOS
-scores slightly higher than STCC (separation 0.60 vs 0.57, margin 0.46 vs 0.41; see
-[`results/README.md`](results/README.md)). It beats the bin method across the whole physical blur range (separation
-0.71–0.77 at `sigma` 0.02–0.04 / 0.20–0.40 ppm, still 0.36 even coarsened to the
-bin method's own resolution), so the gain is not one tuned parameter. Full numbers,
-robustness sweep, and a plot are in [`results/`](results/README.md).
+For the first six ligand points of the PRL3–olsalazine titration, STCC gives
+higher separation than binning (0.75 vs 0.43). ECHOS scores slightly above STCC
+in separation (0.77 vs 0.75) with similar margins (0.7154 vs 0.7141).
+On the full series with two decoys, ECHOS also scores higher (separation 0.60 vs
+0.57, margin 0.46 vs 0.41). See [the results](results/README.md).
 
 The quad-tree and nearest-neighbour methods were designed for **sparse
 small-molecule `1H-13C` HSQC** and for **shift insensitivity**: with the dense
 `1H-15N` amide fingerprint (150+ peaks filling one crowded region) every spectrum
-has a near neighbour for every peak and similar mass-centre structure, so both
-saturate near 1 and barely discriminate. Method choice should follow the regime:
+has many near neighbours. NN scores OAA at 0.96 and the tree method at 0.79.
 **STCC for dense protein fingerprints and titration tracking**, bins as a
 resolution-scanning baseline, tree/nearest-neighbour for sparse small-molecule
 spectra only when raw shift tolerance, rather than global same/different
