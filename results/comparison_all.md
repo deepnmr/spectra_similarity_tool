@@ -11,20 +11,20 @@ different-compound pairs.
 
 | method | dense `1H-15N` sep | margin | sparse `1H-13C` sep | margin |
 | --- | ---: | ---: | ---: | ---: |
-| Bin (Bodis 2009) | 0.292 | 0.237 | 0.675 | 0.212 |
-| Bin + 45° | 0.250 | 0.197 | 0.672 | 0.194 |
-| Quad-tree (Castillo 2013) | 0.028 | −0.010 | 0.413 | 0.069 |
-| Nearest neighbour (Pierens 2012) | 0.036 | 0.030 | 0.099 | 0.041 |
-| Cosine, un-centred (STCC ablation) | 0.590 | — | 0.744 | 0.373 |
-| ECHOS (Amezcua 2013; box bin, no lineshape) | 0.769 | 0.681 | 0.666 | 0.060 |
-| **STCC (default)** | **0.755** | **0.710** | **0.745** | **0.374** |
+| Bin (Bodis 2009) | 0.427 | 0.395 | 0.675 | 0.212 |
+| Bin + 45° | 0.394 | 0.368 | 0.672 | 0.194 |
+| Quad-tree (Castillo 2013) | 0.170 | 0.162 | 0.413 | 0.069 |
+| Nearest neighbour (Pierens 2012) | 0.033 | 0.029 | 0.099 | 0.041 |
+| Cosine, un-centred (STCC ablation) | 0.598 | 0.567 | 0.744 | 0.373 |
+| ECHOS (Amezcua 2013; box bin, no lineshape) | 0.773 | 0.715 | 0.665 | 0.060 |
+| **STCC (default)** | **0.752** | **0.714** | **0.745** | **0.374** |
 
 Among the primary methods, STCC gives the strongest separation on the sparse
-regime and ties the ECHOS baseline on the dense one. The two ablations are
+regime and trails ECHOS slightly on the dense one. The two ablations are
 complementary: mean-centring matters in the crowded dense fingerprint
-(cosine 0.590→0.755) but changes little on sparse sticks (0.744→0.745), whereas
-the Gaussian lineshape matters on sparse sticks (ECHOS 0.666/0.060→0.745/0.374)
-but not on the dense fingerprint (0.769/0.681 vs 0.755/0.710). ECHOS is the
+(cosine 0.598→0.752) but changes little on sparse sticks (0.744→0.745), whereas
+the Gaussian lineshape matters on sparse sticks (ECHOS 0.665/0.060→0.745/0.374)
+but not on the dense fingerprint (0.773/0.715 vs 0.752/0.714). ECHOS is the
 Pearson correlation of Amezcua & Szabo (J Pharm Sci 2013) on a 5-point box bin —
 STCC without the blur.
 

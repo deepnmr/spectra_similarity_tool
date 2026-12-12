@@ -8,12 +8,7 @@
 The post hoc Local-Contrast candidate is reported in tables because it was evaluated on the
 expanded 23+2 dense benchmark, not the legacy dense benchmark used by this figure.
 
-The dense 1H-15N numbers come from the published protein run (method_comparison.json is
-not regenerable here without the private Bruker data); the un-centred-cosine protein
-separation (0.59) is the ablation value documented in the SI. The sparse 1H-13C numbers
-are read live so the figures always match the current comparison_13c.json.
-
-ponytail: no seaborn, just matplotlib; run `python3.11 make_plots.py`.
+Read both benchmarks from the JSON results. Run with uv run python results/make_plots.py.
 """
 import json
 from pathlib import Path
@@ -25,18 +20,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = Path(__file__).parent
-
-# Published dense-protein 1H-15N separation/margin (from method_comparison.json; the cosine
-# row is the SI ablation value, un-centred cosine on the same protein images -> sep 0.59).
-PROTEIN = {
-    "bin_Bodis09":      (0.2924, 0.2371),
-    "bin_rot45":        (0.2497, 0.1973),
-    "tree_Castillo13":  (0.0283, -0.0102),
-    "nn_Pierens12":     (0.0360, 0.0298),
-    "cosine_uncentred": (0.59, None),   # SI ablation: un-centred cosine, protein
-    "echos_Amezcua13":  (0.7691, 0.6812),  # ECHOS baseline: 5-point box bin + Pearson, no blur
-    "lcc_new":          (0.7549, 0.7096),
-}
 
 LABELS = {
     "bin_Bodis09": "Bin (Bodis 2009)",
@@ -51,16 +34,31 @@ ORDER = ["bin_Bodis09", "bin_rot45", "tree_Castillo13", "nn_Pierens12", "cosine_
 
 
 def main() -> None:
+    dense = json.loads((HERE / "method_comparison.json").read_text())["rows"]
     j13 = json.load(open(HERE / "comparison_13c.json"))["rows"]
 
     # --- update comparison_all.json (single source of truth for the master figure) ---
     allj = {}
     for m in ORDER:
-        s15, m15 = PROTEIN[m]
+        s15, m15 = dense[m]["separation"], dense[m]["margin"]
         r = j13.get(m, {})
         allj[m] = {"sep15": s15, "mar15": m15,
                    "sep13": r.get("separation"), "mar13": r.get("margin")}
     json.dump(allj, open(HERE / "comparison_all.json", "w"), indent=2)
+
+    fig, ax = plt.subplots(figsize=(8.6, 4.4))
+    for method in ORDER:
+        scores = dense[method]
+        ax.plot(["self", "4", "6", "8", "10", "12", "14", "OAA"],
+                [scores[key] for key in ("self", "2v4", "2v6", "2v8", "2v10", "2v12", "2v14", "2vOAA")],
+                marker="o", label=LABELS[method])
+    ax.set_title("PRL3 experiment 2 vs titration series and OAA")
+    ax.set_ylabel("similarity")
+    ax.set_ylim(0, 1.05)
+    ax.legend(loc="lower left", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(HERE / "lcc_comparison.png", dpi=200)
+    plt.close(fig)
 
     # --- Figure: sparse 1H-13C separation + margin ---
     fig, ax = plt.subplots(figsize=(8.2, 4.2))
@@ -102,7 +100,7 @@ def main() -> None:
     fig.tight_layout()
     fig.savefig(HERE / "comparison_all.png", dpi=200)
     plt.close(fig)
-    print("wrote comparison_13c.png, comparison_all.png, comparison_all.json")
+    print("wrote lcc_comparison.png, comparison_13c.png, comparison_all.png, comparison_all.json")
 
 
 if __name__ == "__main__":

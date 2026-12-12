@@ -4,7 +4,7 @@
 (a) Sparse 1H-13C separation with compound-level bootstrap 95% CIs (from retrieval_13c.json),
     including the experimental Local-Contrast candidate.
 (b) Mean-centring ablation: un-centred cosine vs STCC in each regime -- a large gap on the dense
-    protein fingerprint (0.59->0.75), almost none on the sparse stick set (0.7445≈0.7447).
+    protein fingerprint (0.60->0.75), almost none on the sparse stick set (0.7445≈0.7447).
 
 Colour by entity-class (CVD-safe, consistent with Figs 1-2): proposed = blue, its ablation =
 light blue, strong baseline (bin) = orange, saturating (tree/NN) = grey. Run: python3.11 make_fig3.py
@@ -35,8 +35,9 @@ ROWS = [  # (label, key, colour) sorted high->low separation
 ]
 
 # (b) mean-centring ablation: (regime, cosine sep, lcc sep)
-ABLATION = [("dense $^1$H–$^{15}$N", 0.59, 0.7549),
-            ("sparse $^1$H–$^{13}$C", 0.7444516781, 0.7446607271)]
+scores = json.loads((HERE / "comparison_all.json").read_text())
+ABLATION = [(label, scores["cosine_uncentred"][key], scores["lcc_new"][key])
+            for label, key in [("dense $^1$H–$^{15}$N", "sep15"), ("sparse $^1$H–$^{13}$C", "sep13")]]
 
 
 def main() -> None:
@@ -75,13 +76,12 @@ def main() -> None:
     axb.annotate(f"+{gap:.2f} from\nmean-centring", xy=(0, lcc[0]), xytext=(0.02, 0.90),
                  fontsize=7.4, color="#b03030", ha="center", va="center",
                  arrowprops=dict(arrowstyle="->", color="#b03030", lw=0.8))
-    axb.text(1, cos[1] + 0.05, "no gap", fontsize=7.6, color="#666", ha="center")
     axb.set_xticks(x)
     axb.set_xticklabels([a[0] for a in ABLATION], fontsize=8.5)
     axb.set_ylim(0, 1.0)
     axb.set_ylabel("separation", fontsize=9)
     axb.set_title("(b) Mean-centring ablation", fontsize=10, loc="left")
-    axb.legend(fontsize=7.6, loc="upper center", frameon=False)
+    axb.legend(fontsize=7.6, loc="upper right", frameon=False)
     axb.grid(axis="y", alpha=0.25)
 
     fig.tight_layout()

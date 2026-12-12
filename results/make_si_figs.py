@@ -16,6 +16,7 @@ Ten figures, numbered by their position in the SI (S1..S10):
 
 Run: python3.11 make_si_figs.py
 """
+import json
 from pathlib import Path
 
 import numpy as np
@@ -376,16 +377,12 @@ def fig_blur():
 # --------------------------------------------------------------------------- #
 def fig_failuremodes():
     # dense 1H-15N benchmark, Table S2 (self=1 excluded from the same-range)
-    same = {
-        "Bin\n(Bodis)":       [0.8106, 0.7739, 0.8274, 0.8164, 0.7637, 0.7320],
-        "Tree\n(Castillo)":   [0.9401, 0.8619, 0.9443, 0.9179, 0.8760, 0.8624],
-        "NN\n(Pierens)":      [0.9925, 0.9981, 0.9877, 0.9848, 0.9978, 0.9851],
-        "STCC\n(this work)":   [0.9662, 0.9594, 0.9485, 0.8972, 0.9558, 0.8911],
-    }
-    diff = {"Bin\n(Bodis)": 0.4949, "Tree\n(Castillo)": 0.8721,
-            "NN\n(Pierens)": 0.9550, "STCC\n(this work)": 0.1815}
-    tags = {"Bin\n(Bodis)": ("brittle", ORANGE), "Tree\n(Castillo)": ("blind", GREY),
-            "NN\n(Pierens)": ("blind", GREY), "STCC\n(this work)": ("clean gap", BLUE)}
+    rows = json.loads((HERE / "method_comparison.json").read_text())["rows"]
+    methods = {"Bin\n(Bodis)": "bin_Bodis09", "Tree\n(Castillo)": "tree_Castillo13",
+               "NN\n(Pierens)": "nn_Pierens12", "STCC\n(this work)": "lcc_new"}
+    same = {label: [rows[key][f"2v{exp}"] for exp in (4, 6, 8, 10, 12, 14)]
+            for label, key in methods.items()}
+    diff = {label: rows[key]["2vOAA"] for label, key in methods.items()}
 
     fig, ax = plt.subplots(figsize=(8.4, 4.4))
     xs = np.arange(len(same))
@@ -398,22 +395,18 @@ def fig_failuremodes():
         # different-protein marker
         ax.scatter([i], [diff[m]], marker="v", s=90, color=RED, edgecolor="white",
                    linewidth=0.8, zorder=4)
-        # gap arrow + tag
-        tag, tcol = tags[m]
+        # margin
         ax.annotate("", xy=(i + 0.28, diff[m]), xytext=(i + 0.28, lo),
-                    arrowprops=dict(arrowstyle="<->", color=tcol, lw=1.1))
-        ax.text(i + 0.33, (lo + diff[m]) / 2, f"{lo - diff[m]:+.2f}", color=tcol,
+                    arrowprops=dict(arrowstyle="<->", color=col, lw=1.1))
+        ax.text(i + 0.33, (lo + diff[m]) / 2, f"{lo - diff[m]:+.2f}", color=col,
                 fontsize=7.5, va="center")
-        ax.text(i, 1.05, tag, color=tcol, fontsize=8.5, ha="center", fontweight="bold")
     ax.scatter([], [], marker="v", s=90, color=RED, edgecolor="white", label="different protein")
     ax.add_patch(plt.Rectangle((0, 0), 0, 0, color="0.55", alpha=0.35, label="same-protein range"))
     ax.set_xticks(xs); ax.set_xticklabels(list(same), fontsize=9)
     ax.set_ylim(0, 1.13); ax.set_ylabel("similarity", fontsize=9.5)
     ax.legend(fontsize=8, loc="lower left", frameon=True)
     ax.grid(axis="y", alpha=0.25)
-    ax.set_title("Two opposite failures: the bin method is shift-brittle, tree/NN are shift-blind; "
-                 "only STCC pushes\nthe different protein below every same-protein score",
-                 fontsize=9.8)
+    ax.set_title("Dense protein comparison: gap between the lowest titration score and OAA")
     fig.tight_layout()
     fig.savefig(HERE / "si_failuremodes.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
