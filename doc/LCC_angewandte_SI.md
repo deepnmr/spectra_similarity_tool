@@ -1,5 +1,5 @@
 ---
-title: "Supporting Information — Robust Sameness Scoring Using a Shift-Tolerant Correlation Coefficient"
+title: "Supporting Information — Scoring Similarity Between Two-Dimensional HSQC NMR Spectra Using a Shift-Tolerant Correlation Coefficient"
 author: "Donghan Lee"
 date: " "
 geometry: margin=1in
@@ -488,7 +488,7 @@ mean-centring (§S6b), included here as the ablation baseline and computed by th
 | **Local Contrast (experimental)** | **0.824** | 0.004 | **0.820** | **0.434** |
 | Bin (Bodis 2009) | 0.748 | 0.073 | 0.675 | 0.212 |
 | Bin + 45° | 0.768 | 0.096 | 0.672 | 0.194 |
-| ECHOS (Amezcua 2013; box bin, no lineshape) | 0.666 | 0.000 | 0.666 | 0.060 |
+| ECHOS (Amezcua 2013; box bin, no lineshape) | 0.666 | 0.000 | 0.665 | 0.060 |
 | Quad-tree (Castillo 2013) | 0.914 | 0.502 | 0.413 | 0.069 |
 | Nearest neighbour (Pierens 2012) | 0.997 | 0.898 | 0.099 | 0.041 |
 | Cosine, un-centred (STCC ablation) | 0.747 | 0.002 | 0.744 | 0.373 |
@@ -546,11 +546,6 @@ scale rather than position, scores 0.39 under both; Table S6), so its margin fal
 against STCC's 0.37 (Table S5). The two ablations are therefore complementary — mean-centring
 carries the dense regime, the lineshape carries the sparse one — and STCC is the only measure in
 Table S5 that holds both.
-
-**Robustness — the gain is not a tuned parameter.** On the protein benchmark STCC beats the bin
-method across the whole physical blur range: separation is $\Sigma = 0.71$–$0.77$ at
-$\sigma = 0.02$–$0.04\,/\,0.20$–$0.40$ ppm, and still $\Sigma = 0.36$ (vs the bin method's 0.29)
-when the grid is coarsened all the way to the bin method's own resolution ($0.10\,/\,1.0$ ppm).
 
 **Experimental Local Contrast.** On the expanded dense benchmark, the candidate increases
 separation/margin from STCC's 0.567/0.405 to 0.672/0.523. On the stick-input sparse benchmark it
@@ -611,9 +606,7 @@ benchmark tests that composite transform, not its two ingredients separately.
 
 **Implementation.** STCC and Local Contrast are pure NumPy [17] (`hsqc_lcc.py`); they read the processed Bruker data (the
 `2rr` matrix and its `procs` parameters) directly through the repository's own reader — without a
-general-purpose package such as nmrglue [18] — need no peak picking and no external solver. On a
-representative dense pair, STCC runs in 12.8 ms and Local Contrast in 17.2 ms
-(1.34$\times$; Apple Silicon, single core). The
+general-purpose package such as nmrglue [18] — need no peak picking and no external solver. The
 processed input can come from any standard NMR processing pipeline [19–22]. Figures use
 Matplotlib [23].
 
@@ -645,13 +638,12 @@ for the tests and figures), so `uv run` rebuilds it without manual installation.
   `retrieval_13c.json`; `uv run python results/make_schematic.py` — regenerates Figure 1;
   `uv run python results/make_si_figs.py` — regenerates the ten SI method figures (S1–S10).
 
-**Test suite.** A 47-test suite checks the properties proved in §S5 and the
+**Test suite.** The tests check the properties proved in §S5 and the
 Local-Contrast contract: exact self-score, symmetry, $[0,1]$ range, monotonic drift response,
 global intensity-scale invariance, baseline/noise related-above-unrelated ordering, half-step grid
 invariance and explicit invalid-input errors. Existing regressions cover mean-centring, the `abs`
-baseline and the duplicate-pair guard. Run with `uv run pytest`; on a public checkout 46 tests pass and the dense-data regression
-is skipped because it needs the non-public spectra (files under `tests/`: `test_hsqc_lcc.py`, `test_hsqc_methods.py`, `test_hsqc_similarity.py`,
-`test_bench_13c.py`, `test_bench_nhsqc.py`, `test_bench_retrieval.py`, `test_spectrum_similarity.py`).
+baseline, Bruker input validation and the duplicate-pair guard. Run `uv run pytest -rs` from
+the repository root. Without `Nhsqc/`, the dense-data regression is skipped.
 
 ## S13 Statistical strength: bootstrap CIs and a retrieval test
 
@@ -664,11 +656,21 @@ pairs), so the dependence induced by each spectrum recurring in eight different-
 respected [24]. The cluster 95% intervals are wide: STCC 0.508–0.982 and Local Contrast
 0.623–0.985. A paired compound-cluster bootstrap, which evaluates both methods on the same
 resamples, gives Local Contrast − STCC $\Delta=0.0757$ (95% CI 0.0014–0.2057,
-$P(\Delta\leq0)=0.0067$).
+fraction of nonpositive draws 0.0067). This fraction is not a null-hypothesis test.
+`bench_retrieval.py` uses seed 1 for individual intervals and seed 2 for paired differences
+(`rows.cluster_ci95` per method and `cluster_paired.lcc_new` in the output, respectively).
+Each draw averages within-compound scores with multiplicity and uses mean cross-spectrum
+scores for pairs of distinct compound identities. A draw containing just one identity gives
+zero separation. The intervals use the percentile method. With only five compounds and a
+post hoc extension, they describe sensitivity to resampling this set.
 
 The promotion decision is based on held-out operation, not separation alone. For each held-out
 compound, a threshold minimizing balanced error is learned from the remaining compounds and then
-applied to every pair involving the held-out compound. Both STCC and Local Contrast give AUROC and
+applied to every pair involving the held-out compound. Ties favour fewer false positives.
+Each positive is evaluated once and each negative twice, once per held-out endpoint:
+5 positive and 80 negative decisions, not 85 independent pairs. AUROC and AUPRC summarize
+the 45 unique pairs; top-1 and MRR use the full library with self-matches excluded.
+Both STCC and Local Contrast give AUROC and
 AUPRC of 1.00, top-1 and MRR of 1.00, zero leave-one-compound-out error and zero rejection FPR and
 false-negative rate. The candidate therefore improves descriptive separation on these five
 compounds without improving the held-out decision boundary. It remains experimental.
@@ -681,9 +683,9 @@ other four misses its offset pair (ECHOS score 0.06): a false-negative rate of 0
 same-compound pairs) and a leave-one-compound-out error of 0.012 (one of 85 held-out decisions),
 with no false positive. The bin method incurs the same held-out outcome through a different pair
 (rotenone, 0.32). The shift-tolerant tree and NN methods, like STCC, incur no held-out error on
-this small set despite their narrow margins (Table S5). The cluster intervals of STCC and ECHOS
-overlap, so the difference in their sparse *separation* is not resolved on five compounds; what
-distinguishes them is the held-out miss and the margin (0.37 vs 0.06).
+this small set despite their narrow margins (Table S5). The separate intervals for STCC and
+ECHOS do not estimate their paired difference. We compare their observed margins (0.37 vs
+0.06) and held-out errors without inferring significance from interval overlap.
 
 **Table S9.** Current stick-input sparse $^1$H–$^{13}$C evaluation. The CI is the
 compound-cluster interval; top-1 and MRR [25] use the 10-spectrum retrieval library.
@@ -695,7 +697,7 @@ compound-cluster interval; top-1 and MRR [25] use the 10-spectrum retrieval libr
 | Cosine, un-centred (STCC ablation) | 0.744 | 0.508–0.982 | 1.00 | 1.00 |
 | Bin (Bodis 2009) | 0.675 | 0.458–0.816 | 1.00 | 1.00 |
 | Bin + 45° | 0.672 | 0.451–0.794 | 1.00 | 1.00 |
-| ECHOS (Amezcua 2013; box bin, no lineshape) | 0.666 | 0.315–0.973 | 1.00 | 1.00 |
+| ECHOS (Amezcua 2013; box bin, no lineshape) | 0.665 | 0.315–0.973 | 1.00 | 1.00 |
 | Quad-tree (Castillo 2013) | 0.413 | 0.208–0.564 | 1.00 | 1.00 |
 | Nearest neighbour (Pierens 2012) | 0.099 | 0.066–0.132 | 1.00 | 1.00 |
 
