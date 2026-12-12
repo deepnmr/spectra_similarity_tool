@@ -5,7 +5,7 @@ requires-python = ">=3.11"
 dependencies = ["numpy"]
 
 [dependency-groups]
-dev = ["pytest", "matplotlib"]
+dev = ["pytest", "matplotlib", "scipy"]
 
 [tool.uv]
 package = false
