@@ -36,12 +36,14 @@ def find_processed_2rr(path: Path, procno: int | None = None) -> Path:
     candidates: list[Path] = []
     if procno is not None:
         candidates.extend([path / "pdata" / str(procno) / "2rr", path / str(procno) / "2rr"])
-    candidates.extend(sorted(path.glob("pdata/*/2rr")))
-    candidates.extend(sorted(path.glob("*/2rr")))
+    else:
+        candidates.extend(sorted(path.glob("pdata/*/2rr")))
+        candidates.extend(sorted(path.glob("*/2rr")))
     for candidate in candidates:
         if candidate.is_file():
             return candidate
-    raise FileNotFoundError(f"Could not find processed Bruker 2D file '2rr' under {path}")
+    requested = f" for procno {procno}" if procno is not None else ""
+    raise FileNotFoundError(f"Could not find processed Bruker 2D file '2rr'{requested} under {path}")
 
 
 def _axis_ppm(procs: dict[str, object], size: int) -> np.ndarray:

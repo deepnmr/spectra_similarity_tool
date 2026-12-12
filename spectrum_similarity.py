@@ -80,12 +80,14 @@ def find_processed_1r(path: Path, procno: int | None = None) -> Path:
     candidates: list[Path] = []
     if procno is not None:
         candidates.extend([path / "pdata" / str(procno) / "1r", path / str(procno) / "1r"])
-    candidates.extend(sorted(path.glob("pdata/*/1r")))
-    candidates.extend(sorted(path.glob("*/1r")))
+    else:
+        candidates.extend(sorted(path.glob("pdata/*/1r")))
+        candidates.extend(sorted(path.glob("*/1r")))
     for candidate in candidates:
         if candidate.is_file():
             return candidate
-    raise FileNotFoundError(f"Could not find processed Bruker 1D file '1r' under {path}")
+    requested = f" for procno {procno}" if procno is not None else ""
+    raise FileNotFoundError(f"Could not find processed Bruker 1D file '1r'{requested} under {path}")
 
 
 def read_bruker_1d(path: str | Path, procno: int | None = None) -> Spectrum:
