@@ -121,6 +121,13 @@ def _processed_dtype(procs: dict[str, object]) -> np.dtype:
     return np.dtype(endian + formats[int(dtyp)])
 
 
+def _procno_order(data_path: Path) -> tuple[bool, int, str]:
+    """Sort processed data files by processing number; folders without a number come last."""
+    name = data_path.parent.name
+    numbered = name.isdecimal()
+    return not numbered, int(name) if numbered else 0, name
+
+
 def find_processed_1r(path: Path, procno: int | None = None) -> Path:
     if path.is_file() and path.name == "1r":
         return path
@@ -128,8 +135,8 @@ def find_processed_1r(path: Path, procno: int | None = None) -> Path:
     if procno is not None:
         candidates.extend([path / "pdata" / str(procno) / "1r", path / str(procno) / "1r"])
     else:
-        candidates.extend(sorted(path.glob("pdata/*/1r")))
-        candidates.extend(sorted(path.glob("*/1r")))
+        candidates.extend(sorted(path.glob("pdata/*/1r"), key=_procno_order))
+        candidates.extend(sorted(path.glob("*/1r"), key=_procno_order))
     for candidate in candidates:
         if candidate.is_file():
             return candidate

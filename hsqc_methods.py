@@ -31,7 +31,7 @@ import numpy as np
 from hsqc_similarity import (
     Spectrum2D, _axis_spacing, _baselined_window, _overlap_range, _paired_range, read_bruker_2d,
 )
-from spectrum_similarity import _cli_errors
+from spectrum_similarity import _cli_errors, _require_finite
 
 
 # --------------------------------------------------------------------------- #
@@ -42,6 +42,8 @@ class Windowed2D:
     ppm_f2: np.ndarray          # length nx, direct dimension
     ppm_f1: np.ndarray          # length ny, indirect dimension
     weight: np.ndarray          # shape (ny, nx), area-weighted intensity, sum == norm
+    range_f2: tuple[float, float]  # requested (lo, hi) window, shared by both spectra of a pair
+    range_f1: tuple[float, float]
     source: Path
 
 
@@ -58,7 +60,22 @@ def _window(
     if total <= 0:
         raise ValueError(f"{spectrum.source} has no positive integrated intensity in the window")
     weight = weight * (norm / total)
-    return Windowed2D(ppm_f2=ppm_f2, ppm_f1=ppm_f1, weight=weight, source=spectrum.source)
+    return Windowed2D(
+        ppm_f2=ppm_f2, ppm_f1=ppm_f1, weight=weight,
+        range_f2=tuple(sorted(range_f2)), range_f1=tuple(sorted(range_f1)), source=spectrum.source,
+    )
+
+
+def _unit_axes(win: Windowed2D) -> tuple[np.ndarray, np.ndarray]:
+    """Scale both axes so the comparison window spans [0, 1]. Using the window rather than each
+    spectrum's own extent gives a ppm position the same coordinate in both spectra."""
+    axes = []
+    for name, ppm, (lo, hi) in (
+        ("range_f2", win.ppm_f2, win.range_f2), ("range_f1", win.ppm_f1, win.range_f1),
+    ):
+        _require_finite(f"{name} width", hi - lo)
+        axes.append((ppm - lo) / (hi - lo))
+    return axes[0], axes[1]
 
 
 def _overlap_ranges(
@@ -144,13 +161,15 @@ def build_quadtree(
     max_depth: int = 14,
 ) -> QuadNode | None:
     total = float(win.weight.sum())
-    # Scale both axes to [0, 1] so the shift term treats F1 and F2 on equal footing.
-    lo2, hi2 = float(win.ppm_f2.min()), float(win.ppm_f2.max())
-    lo1, hi1 = float(win.ppm_f1.min()), float(win.ppm_f1.max())
-    u_axis = (win.ppm_f2 - lo2) / (hi2 - lo2) if hi2 > lo2 else np.zeros_like(win.ppm_f2)
-    v_axis = (win.ppm_f1 - lo1) / (hi1 - lo1) if hi1 > lo1 else np.zeros_like(win.ppm_f1)
+    # Unit axes let the shift term treat F1 and F2 on equal footing.
+    u_axis, v_axis = _unit_axes(win)
+    # Drop the empty border: how far a spectrum was recorded beyond its signal must not steer splits.
+    rows = np.flatnonzero(win.weight.any(axis=1))
+    cols = np.flatnonzero(win.weight.any(axis=0))
+    r0, r1, c0, c1 = rows[0], rows[-1] + 1, cols[0], cols[-1] + 1
+    weight = win.weight[r0:r1, c0:c1]
     return _build_quadtree(
-        win.weight, u_axis, v_axis, 0, win.weight.shape[0], 0, win.weight.shape[1],
+        weight, u_axis[c0:c1], v_axis[r0:r1], 0, weight.shape[0], 0, weight.shape[1],
         threshold=threshold_frac * total, min_span=min_span, depth=0, max_depth=max_depth,
     )
 
@@ -256,12 +275,8 @@ def pick_peaks(
     if rows.size == 0:
         return np.zeros((0, 3))
 
-    lo2, hi2 = float(win.ppm_f2.min()), float(win.ppm_f2.max())
-    lo1, hi1 = float(win.ppm_f1.min()), float(win.ppm_f1.max())
-    u = (win.ppm_f2[cols] - lo2) / (hi2 - lo2) if hi2 > lo2 else np.zeros(cols.shape)
-    v = (win.ppm_f1[rows] - lo1) / (hi1 - lo1) if hi1 > lo1 else np.zeros(rows.shape)
-    inten = w[rows, cols]
-    peaks = np.column_stack([u, v, inten])
+    u_axis, v_axis = _unit_axes(win)
+    peaks = np.column_stack([u_axis[cols], v_axis[rows], w[rows, cols]])
     if peaks.shape[0] > max_peaks:
         keep = np.argsort(peaks[:, 2])[::-1][:max_peaks]
         peaks = peaks[keep]

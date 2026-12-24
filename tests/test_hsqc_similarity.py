@@ -137,6 +137,24 @@ def test_reads_minimal_bruker_processed_2d(tmp_path):
     assert spectrum.ppm_f1[0] == 160.0
 
 
+@pytest.mark.parametrize("xdim_f1, xdim_f2", [(4, 4), (2, 3), (3, 16), (-2, 4)])
+def test_undecodable_submatrix_layout_is_rejected(tmp_path, xdim_f1, xdim_f2):
+    np.arange(48, dtype="<i4").tofile(tmp_path / "2rr")
+    _write_procs(tmp_path / "procs", 8, offset=10, sw=5000, sf=500, xdim=xdim_f2)
+    _write_procs(tmp_path / "proc2s", 6, offset=160, sw=20000, sf=125, xdim=xdim_f1)
+    with pytest.raises(ValueError, match="2rr.*XDIM"):
+        read_bruker_2d(tmp_path / "2rr")
+
+
+@pytest.mark.parametrize("xdim_f1", [1, 4, 6])
+def test_full_width_submatrices_are_row_major_at_any_height(tmp_path, xdim_f1):
+    matrix = np.arange(48, dtype="<i4").reshape(6, 8)
+    matrix.tofile(tmp_path / "2rr")
+    _write_procs(tmp_path / "procs", 8, offset=10, sw=5000, sf=500, xdim=8)
+    _write_procs(tmp_path / "proc2s", 6, offset=160, sw=20000, sf=125, xdim=xdim_f1)
+    np.testing.assert_array_equal(read_bruker_2d(tmp_path / "2rr").intensity, matrix)
+
+
 def test_json_stdout_stays_parseable_with_plot(tmp_path, capsys):
     np.arange(16, dtype="<i4").tofile(tmp_path / "2rr")
     _write_procs(tmp_path / "procs", 4, offset=10, sw=5000, sf=500, xdim=4)

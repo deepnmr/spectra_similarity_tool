@@ -42,6 +42,37 @@ def test_quadtree_related_beats_unrelated():
     )
 
 
+@pytest.mark.parametrize("method", [quadtree_similarity, nn_peak_similarity])
+@pytest.mark.parametrize("peaks", [
+    [(7.0, 110.0), (8.0, 120.0)],
+    [(9.94, 129.4)],  # a peak at the edge of the shorter recording
+])
+def test_identical_peaks_match_whatever_range_was_recorded(method, peaks):
+    def recorded(hi_f2, hi_f1):
+        f2 = 6.0 + 0.01 * np.arange(round((hi_f2 - 6.0) / 0.01), -1, -1)
+        f1 = 100.0 + 0.1 * np.arange(round((hi_f1 - 100.0) / 0.1), -1, -1)
+        image = np.zeros((f1.size, f2.size))
+        for c2, c1 in peaks:  # finite support, so neither recording truncates a tail
+            near = (abs(f1[:, None] - c1) < 0.55) & (abs(f2 - c2) < 0.055)
+            image += near * gaussian_2d(f2, f1, c2, c1, 0.01, 0.1)
+        return Spectrum2D(ppm_f2=f2, ppm_f1=f1, intensity=image, source=Path("recorded"))
+
+    short, long = recorded(10.0, 130.0), recorded(12.0, 133.0)
+    window = dict(range_f2=(6.0, 12.0), range_f1=(100.0, 135.0))
+    score = method(short, long, **window)["similarity"]
+    assert score == pytest.approx(1.0, abs=1e-12)
+    assert method(long, short, **window)["similarity"] == score
+    assert method(short, short, **window)["similarity"] == 1.0
+    assert method(long, long, **window)["similarity"] == 1.0
+
+
+@pytest.mark.parametrize("method", [quadtree_similarity, nn_peak_similarity])
+def test_infinite_window_is_rejected(method):
+    spectrum = make_spectrum(REF, "synthetic")
+    with pytest.raises(ValueError, match="range_f2 width"):
+        method(spectrum, spectrum, range_f2=(0.0, np.inf))
+
+
 @pytest.mark.parametrize("method, value", [
     (quadtree_similarity, 1.0), (quadtree_similarity, -1.0), (quadtree_similarity, np.nan),
     (nn_peak_similarity, 2.0), (nn_peak_similarity, -1.0), (nn_peak_similarity, np.nan),
