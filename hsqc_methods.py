@@ -31,6 +31,7 @@ import numpy as np
 from hsqc_similarity import (
     Spectrum2D, _axis_spacing, _baselined_window, _overlap_range, _paired_range, read_bruker_2d,
 )
+from spectrum_similarity import _cli_errors
 
 
 # --------------------------------------------------------------------------- #
@@ -188,6 +189,8 @@ def quadtree_similarity(
     spectra, so it is normalized as s(x, y) / sqrt(s(x, x) s(y, y)); the normalized
     value is 1 for identical spectra and stays in [0, 1] for the intensity/shift
     blend used here (alpha=0.1, beta=0.33; gamma acts on unit-square distances)."""
+    if not 0 <= threshold_frac < 1:  # at 1 even the root node is dropped
+        raise ValueError("threshold_frac must be at least 0 and below 1")
     range_f2, range_f1 = _overlap_ranges(spectrum_x, spectrum_y, range_f2, range_f1)
     win_x = _window(spectrum_x, range_f2, range_f1, baseline=baseline)
     win_y = _window(spectrum_y, range_f2, range_f1, baseline=baseline)
@@ -285,6 +288,8 @@ def nn_peak_similarity(
     matched to their nearest neighbour in both directions, and the symmetric average
     peak-to-peak distance ``d`` (in unit-square coordinates) is mapped to a similarity
     ``1 / (1 + d)``, which is 1 for identical peak lists."""
+    if not 0 <= threshold_frac <= 1:
+        raise ValueError("threshold_frac must be between 0 and 1")
     range_f2, range_f1 = _overlap_ranges(spectrum_x, spectrum_y, range_f2, range_f1)
     win_x = _window(spectrum_x, range_f2, range_f1, baseline=baseline)
     win_y = _window(spectrum_y, range_f2, range_f1, baseline=baseline)
@@ -330,6 +335,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+@_cli_errors
 def main(argv: Iterable[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     range_f2 = _paired_range(args.f2_min, args.f2_max, "f2")

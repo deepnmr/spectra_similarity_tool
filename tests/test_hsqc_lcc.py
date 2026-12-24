@@ -201,6 +201,31 @@ def test_local_contrast_rejects_nonfinite_data_and_zero_feature_norm():
     )["similarity"] == 0.0
 
 
+@pytest.mark.parametrize("name, value", [
+    ("step_f2", 0.0), ("step_f1", -1.0), ("step_f2", np.nan),
+    ("sigma_f2", -1.0), ("sigma_f1", np.nan), ("sigma_f2", np.inf),
+    ("intensity_p", 0.0), ("intensity_p", -1.0), ("intensity_p", np.nan),
+    ("range_f2", (0.0, np.inf)),
+])
+def test_lcc_rejects_invalid_render_parameters(name, value):
+    spectrum = make_spectrum(REF, "spectrum")
+    with pytest.raises(ValueError, match=name):
+        lcc_similarity(spectrum, spectrum, **{**KW, name: value})
+
+
+def test_lcc_zero_sigma_still_means_no_blur():
+    spectrum = make_spectrum(REF, "spectrum")
+    assert lcc_similarity(spectrum, spectrum, **{**KW, "sigma_f2": 0.0, "sigma_f1": 0.0})["similarity"] == 1.0
+
+
+@pytest.mark.parametrize("method", [lcc_similarity, cosine_similarity, echos_similarity])
+def test_nonfinite_intensity_is_rejected(method):
+    spectrum = make_spectrum(REF, "broken")
+    spectrum.intensity[0, 0] = np.nan
+    with pytest.raises(ValueError, match="broken contains non-finite"):
+        method(spectrum, spectrum)
+
+
 def test_cli_keeps_lcc_default_and_accepts_local_contrast():
     parser = build_parser()
     assert parser.parse_args(["x", "y"]).method == "lcc"

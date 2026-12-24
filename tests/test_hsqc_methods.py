@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from hsqc_methods import nn_peak_similarity, quadtree_similarity
 from hsqc_similarity import Spectrum2D
@@ -39,6 +40,16 @@ def test_quadtree_related_beats_unrelated():
         quadtree_similarity(reference, shifted)["similarity"]
         > quadtree_similarity(reference, unrelated)["similarity"]
     )
+
+
+@pytest.mark.parametrize("method, value", [
+    (quadtree_similarity, 1.0), (quadtree_similarity, -1.0), (quadtree_similarity, np.nan),
+    (nn_peak_similarity, 2.0), (nn_peak_similarity, -1.0), (nn_peak_similarity, np.nan),
+])
+def test_invalid_threshold_is_rejected(method, value):
+    spectrum = make_spectrum(REF, "synthetic")
+    with pytest.raises(ValueError, match="threshold_frac must be"):
+        method(spectrum, spectrum, threshold_frac=value)
 
 
 def test_nn_identity_is_one():

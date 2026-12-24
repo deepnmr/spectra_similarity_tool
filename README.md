@@ -126,6 +126,11 @@ Defaults:
   `SI*_n` similarity curves. Without a path it writes `spectrum_similarity.png`.
 - `--show` displays the same graph interactively when a GUI backend is available.
 
+All four command-line tools (this one and the `hsqc_*.py` scripts below) reject
+unreadable data, non-finite intensities inside the compared window, and invalid
+numeric options with a one-line `error: ...` on stderr and exit status 1. With
+`--json`, the saved-plot path goes to stderr so stdout stays valid JSON.
+
 ## 2D HSQC
 
 `hsqc_similarity.py` applies the same bin-method concept to processed Bruker 2D

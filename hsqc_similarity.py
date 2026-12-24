@@ -13,13 +13,16 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
 import numpy as np
 
-from spectrum_similarity import _number, _processed_dtype, parse_jcamp, upper_envelope
+from spectrum_similarity import (
+    _axis_ppm, _cli_errors, _number, _processed_dtype, _require_finite, parse_jcamp, upper_envelope,
+)
 
 
 @dataclass(frozen=True)
@@ -44,14 +47,6 @@ def find_processed_2rr(path: Path, procno: int | None = None) -> Path:
             return candidate
     requested = f" for procno {procno}" if procno is not None else ""
     raise FileNotFoundError(f"Could not find processed Bruker 2D file '2rr'{requested} under {path}")
-
-
-def _axis_ppm(procs: dict[str, object], size: int) -> np.ndarray:
-    offset = _number(procs, "OFFSET")
-    sw_hz = _number(procs, "SW_p")
-    sf_mhz = _number(procs, "SF")
-    sw_ppm = sw_hz / sf_mhz
-    return offset - np.arange(size, dtype=np.float64) * (sw_ppm / size)
 
 
 def _deinterleave_submatrix(
@@ -96,6 +91,8 @@ def read_bruker_2d(path: str | Path, procno: int | None = None) -> Spectrum2D:
 
     si_f2 = int(_number(procs, "SI"))
     si_f1 = int(_number(proc2s, "SI"))
+    ppm_f2 = _axis_ppm(procs, si_f2)
+    ppm_f1 = _axis_ppm(proc2s, si_f1)
     xdim_f2 = int(_number(procs, "XDIM", si_f2))
     xdim_f1 = int(_number(proc2s, "XDIM", si_f1))
 
@@ -112,8 +109,6 @@ def read_bruker_2d(path: str | Path, procno: int | None = None) -> Spectrum2D:
     if nc_proc:
         matrix = matrix * math.pow(2.0, nc_proc)
 
-    ppm_f2 = _axis_ppm(procs, si_f2)
-    ppm_f1 = _axis_ppm(proc2s, si_f1)
     return Spectrum2D(ppm_f2=ppm_f2, ppm_f1=ppm_f1, intensity=matrix, source=data_path)
 
 
@@ -184,7 +179,11 @@ def _baselined_window(
 
     ppm_f2 = spectrum.ppm_f2[mask_f2]
     ppm_f1 = spectrum.ppm_f1[mask_f1]
-    sub = intensity[np.ix_(mask_f1, mask_f2)]
+    window = np.ix_(mask_f1, mask_f2)
+    sub = intensity[window]
+    # Raw values too: "clip" would hide -inf.  Corrected ones: "shift" spreads a bad global minimum.
+    if not (np.isfinite(spectrum.intensity[window]).all() and np.isfinite(sub).all()):
+        raise ValueError(f"{spectrum.source} contains non-finite intensities")
     return ppm_f2, ppm_f1, sub
 
 
@@ -284,8 +283,19 @@ def hsqc_similarity(
     smooth_f2: float = 0.0,
     smooth_f1: float = 0.0,
 ) -> dict[str, object]:
+    for name, value in (
+        ("min_bin_width_f2", min_bin_width_f2), ("min_bin_width_f1", min_bin_width_f1),
+        ("norm_x", norm_x), ("norm_y", norm_y),
+    ):
+        _require_finite(name, value)
+    _require_finite("smooth_f2", smooth_f2, allow_zero=True)
+    _require_finite("smooth_f1", smooth_f1, allow_zero=True)
+    if not math.isfinite(rotate_deg):
+        raise ValueError("rotate_deg must be finite")
     range_f2 = _overlap_range(spectrum_x.ppm_f2, spectrum_y.ppm_f2, range_f2, "F2")
     range_f1 = _overlap_range(spectrum_x.ppm_f1, spectrum_y.ppm_f1, range_f1, "F1")
+    _require_finite("range_f2 width", range_f2[1] - range_f2[0])
+    _require_finite("range_f1 width", range_f1[1] - range_f1[0])
 
     prep_x = prepare_spectrum_2d(
         spectrum_x, range_f2, range_f1, baseline=baseline, smooth_f2=smooth_f2, smooth_f1=smooth_f1
@@ -480,6 +490,7 @@ def _paired_range(
     return (lo, hi)
 
 
+@_cli_errors
 def main(argv: Iterable[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     range_f2 = _paired_range(args.f2_min, args.f2_max, "f2")
@@ -522,7 +533,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             show=args.show,
         )
         if saved_path is not None:
-            print(f"plot: {saved_path}")
+            print(f"plot: {saved_path}", file=sys.stderr if args.json else sys.stdout)
     return 0
 
 

@@ -1,6 +1,10 @@
 import numpy as np
 import pytest
 
+import hsqc_lcc
+import hsqc_methods
+import hsqc_similarity
+import spectrum_similarity
 from hsqc_similarity import find_processed_2rr, read_bruker_2d
 from spectrum_similarity import find_processed_1r, read_bruker_1d
 
@@ -51,6 +55,21 @@ def test_big_endian_float(processed):
     data = np.array([1.25, -2.5, 0.5, 4], dtype=">f4")
     result = processed("##$DTYPP= 1\n##$BYTORDP= 1\n", data)
     np.testing.assert_array_equal(result.ravel(), data[:result.size])
+
+
+@pytest.mark.parametrize("key, value", [
+    ("SF", "0"), ("SW_p", "0"), ("SI", "0"), ("SI", "abc"), ("SF", "nan"), ("OFFSET", "inf"),
+])
+def test_unusable_axis_parameter_is_named(processed, key, value):
+    # A repeated JCAMP key overrides the valid value the fixture wrote.
+    with pytest.raises(ValueError, match=f"Bruker parameter {key}"):
+        processed(f"##${key}= {value}\n", np.zeros(4, dtype="<i4"))
+
+
+@pytest.mark.parametrize("module", [spectrum_similarity, hsqc_similarity, hsqc_methods, hsqc_lcc])
+def test_cli_reports_missing_data_without_traceback(tmp_path, module):
+    with pytest.raises(SystemExit, match="error: Could not find processed Bruker"):
+        module.main([str(tmp_path), str(tmp_path)])
 
 
 @pytest.mark.parametrize("order", [-1, 0.5, 3])
