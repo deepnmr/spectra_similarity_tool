@@ -21,7 +21,8 @@ from typing import Iterable
 import numpy as np
 
 from spectrum_similarity import (
-    _axis_ppm, _cli_errors, _number, _processed_dtype, _require_finite, parse_jcamp, upper_envelope,
+    _axis_ppm, _cli_errors, _number, _processed_dtype, _procno_order, _require_finite, parse_jcamp,
+    upper_envelope,
 )
 
 
@@ -40,8 +41,8 @@ def find_processed_2rr(path: Path, procno: int | None = None) -> Path:
     if procno is not None:
         candidates.extend([path / "pdata" / str(procno) / "2rr", path / str(procno) / "2rr"])
     else:
-        candidates.extend(sorted(path.glob("pdata/*/2rr")))
-        candidates.extend(sorted(path.glob("*/2rr")))
+        candidates.extend(sorted(path.glob("pdata/*/2rr"), key=_procno_order))
+        candidates.extend(sorted(path.glob("*/2rr"), key=_procno_order))
     for candidate in candidates:
         if candidate.is_file():
             return candidate
@@ -52,16 +53,21 @@ def find_processed_2rr(path: Path, procno: int | None = None) -> Path:
 def _deinterleave_submatrix(
     raw: np.ndarray, si_f1: int, si_f2: int, xdim_f1: int, xdim_f2: int
 ) -> np.ndarray:
-    """Reassemble a Bruker processed 2D matrix from its submatrix (tile) layout."""
-    if xdim_f1 <= 0 or xdim_f1 > si_f1:
-        xdim_f1 = si_f1
-    if xdim_f2 <= 0 or xdim_f2 > si_f2:
-        xdim_f2 = si_f2
+    """Reassemble a Bruker processed 2D matrix from its submatrix (tile) layout.
+
+    The format stores each complete XDIM(F1) x XDIM(F2) submatrix before the next one, F2 first
+    both inside and across submatrices. It defines no partial submatrix."""
+    xdim_f1 = xdim_f1 or si_f1  # 0 means not set
+    xdim_f2 = xdim_f2 or si_f2
+    if xdim_f2 == si_f2 and xdim_f1 > 0:
+        return raw.reshape(si_f1, si_f2)  # full-width submatrices of any height are row-major
+    if min(xdim_f1, xdim_f2) < 0 or si_f1 % xdim_f1 or si_f2 % xdim_f2:
+        raise ValueError(
+            f"cannot decode Bruker submatrix layout: XDIM {xdim_f1} x {xdim_f2} (F1 x F2) "
+            f"does not evenly divide SI {si_f1} x {si_f2}"
+        )
     tiles_f1 = si_f1 // xdim_f1
     tiles_f2 = si_f2 // xdim_f2
-    if tiles_f1 * xdim_f1 != si_f1 or tiles_f2 * xdim_f2 != si_f2:
-        # Fall back to a plain row-major matrix when tiling does not divide evenly.
-        return raw.reshape(si_f1, si_f2)
 
     matrix = np.empty((si_f1, si_f2), dtype=raw.dtype)
     tile_size = xdim_f1 * xdim_f2
@@ -103,7 +109,10 @@ def read_bruker_2d(path: str | Path, procno: int | None = None) -> Spectrum2D:
     if raw.size != count:
         raise ValueError(f"{data_path} contains {raw.size} points, expected {count}")
 
-    matrix = _deinterleave_submatrix(raw, si_f1, si_f2, xdim_f1, xdim_f2)
+    try:
+        matrix = _deinterleave_submatrix(raw, si_f1, si_f2, xdim_f1, xdim_f2)
+    except ValueError as exc:
+        raise ValueError(f"{data_path}: {exc}") from None
 
     nc_proc = int(_number(procs, "NC_proc", 0))
     if nc_proc:

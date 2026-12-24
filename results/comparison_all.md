@@ -13,7 +13,7 @@ different-compound pairs.
 | --- | ---: | ---: | ---: | ---: |
 | Bin (Bodis 2009) | 0.427 | 0.395 | 0.675 | 0.212 |
 | Bin + 45° | 0.394 | 0.368 | 0.672 | 0.194 |
-| Quad-tree (Castillo 2013) | 0.170 | 0.162 | 0.413 | 0.069 |
+| Quad-tree (Castillo 2013) | 0.171 | 0.163 | 0.412 | 0.068 |
 | Nearest neighbour (Pierens 2012) | 0.033 | 0.029 | 0.099 | 0.041 |
 | Cosine, un-centred (STCC ablation) | 0.598 | 0.567 | 0.744 | 0.373 |
 | ECHOS (Amezcua 2013; box bin, no lineshape) | 0.773 | 0.715 | 0.665 | 0.060 |

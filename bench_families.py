@@ -13,6 +13,7 @@ scoring including preprocessing, excluding file reads and threshold fitting.
 """
 import itertools
 import json
+from dataclasses import replace
 from pathlib import Path
 from time import perf_counter
 from typing import TypedDict
@@ -64,12 +65,16 @@ def methods(registry, window, sigma, step):
 
     def peaks(spec):
         win = _window(spec, **window)
+        # Peaks go back to ppm below, so any scaling works; the sampled extent keeps
+        # results/families.json reproducible to the last bit.
+        win = replace(win, range_f2=(win.ppm_f2.min(), win.ppm_f2.max()),
+                      range_f1=(win.ppm_f1.min(), win.ppm_f1.max()))
         p = pick_peaks(win)
         if not len(p):
             raise ValueError('empty peak list')
-        # Undo the picker's per-window min/max scaling before comparing grids.
-        for col, axis, width in [(0, win.ppm_f2, sigma), (1, win.ppm_f1, 10*sigma)]:
-            p[:, col] = (p[:, col] * np.ptp(axis) + axis.min()) / width
+        # Undo the picker's unit scaling before comparing grids.
+        for col, (lo, hi), width in [(0, win.range_f2, sigma), (1, win.range_f1, 10*sigma)]:
+            p[:, col] = (p[:, col] * (hi - lo) + lo) / width
         return p
 
     def gradient(spec):

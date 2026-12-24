@@ -24,6 +24,17 @@ def test_explicit_procno_never_falls_back(tmp_path, find, name):
             find(root, procno=9)
 
 
+@pytest.mark.parametrize("find, name", [(find_processed_1r, "1r"), (find_processed_2rr, "2rr")])
+def test_default_procno_is_the_lowest_number(tmp_path, find, name):
+    pdata = tmp_path / "pdata"
+    for folder in ("0_backup", "10", "2"):
+        (pdata / folder).mkdir(parents=True)
+        (pdata / folder / name).touch()
+
+    for root in (tmp_path, pdata):
+        assert find(root) == pdata / "2" / name
+
+
 @pytest.fixture(params=[(read_bruker_1d, "1r"), (read_bruker_2d, "2rr")])
 def processed(tmp_path, request):
     reader, name = request.param
