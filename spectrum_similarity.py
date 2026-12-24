@@ -4,11 +4,13 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
+import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 import numpy as np
 
@@ -18,6 +20,23 @@ class Spectrum:
     ppm: np.ndarray
     intensity: np.ndarray
     source: Path
+
+
+def _require_finite(name: str, value: float, allow_zero: bool = False) -> None:
+    if not math.isfinite(value) or value < 0 or (value == 0 and not allow_zero):
+        bound = "non-negative" if allow_zero else "greater than zero"
+        raise ValueError(f"{name} must be finite and {bound}")
+
+
+def _cli_errors(main: Callable[..., int]) -> Callable[..., int]:
+    """Report bad input files and options as a one-line error instead of a traceback."""
+    @functools.wraps(main)
+    def wrapper(argv: Iterable[str] | None = None) -> int:
+        try:
+            return main(argv)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"error: {exc}") from exc
+    return wrapper
 
 
 def parse_jcamp(path: Path) -> dict[str, object]:
@@ -71,7 +90,23 @@ def _number(params: dict[str, object], key: str, default: float | None = None) -
         raise ValueError(f"Missing Bruker parameter {key}")
     if isinstance(value, list):
         value = value[0]
-    return float(value)
+    try:
+        return float(value)
+    except ValueError:
+        raise ValueError(f"Invalid Bruker parameter {key}: {value!r}") from None
+
+
+def _axis_ppm(procs: dict[str, object], size: int) -> np.ndarray:
+    """Bruker processed axes are stored left-to-right from high to low ppm."""
+    offset = _number(procs, "OFFSET")
+    sw_hz = _number(procs, "SW_p")
+    sf_mhz = _number(procs, "SF")
+    if not math.isfinite(offset):
+        raise ValueError("Bruker parameter OFFSET must be finite")
+    for key, value in (("SI", size), ("SW_p", sw_hz), ("SF", sf_mhz)):
+        _require_finite(f"Bruker parameter {key}", value)
+    sw_ppm = sw_hz / sf_mhz
+    return offset - np.arange(size, dtype=np.float64) * (sw_ppm / size)
 
 
 def _processed_dtype(procs: dict[str, object]) -> np.dtype:
@@ -111,9 +146,7 @@ def read_bruker_1d(path: str | Path, procno: int | None = None) -> Spectrum:
 
     procs = parse_jcamp(procs_path)
     size = int(_number(procs, "SI"))
-    offset = _number(procs, "OFFSET")
-    sw_hz = _number(procs, "SW_p")
-    sf_mhz = _number(procs, "SF")
+    ppm = _axis_ppm(procs, size)
     dtype = _processed_dtype(procs)
 
     intensity = np.fromfile(data_path, dtype=dtype, count=size).astype(np.float64)
@@ -124,9 +157,6 @@ def read_bruker_1d(path: str | Path, procno: int | None = None) -> Spectrum:
     if nc_proc:
         intensity *= math.pow(2.0, nc_proc)
 
-    sw_ppm = sw_hz / sf_mhz
-    # Bruker processed 1D spectra are stored left-to-right from high to low ppm.
-    ppm = offset - np.arange(size, dtype=np.float64) * (sw_ppm / size)
     return Spectrum(ppm=ppm, intensity=intensity, source=data_path)
 
 
@@ -151,6 +181,9 @@ def prepare_spectrum(
         raise ValueError(f"{spectrum.source} has no points in requested ppm range {lo:g}..{hi:g}")
     ppm = ppm[mask]
     intensity = intensity[mask]
+    # Raw values too: "clip" would hide -inf.  Corrected ones: "shift" spreads a bad global minimum.
+    if not (np.isfinite(spectrum.intensity[mask]).all() and np.isfinite(intensity).all()):
+        raise ValueError(f"{spectrum.source} contains non-finite intensities")
     order = np.argsort(ppm)
     return ppm[order], intensity[order]
 
@@ -210,6 +243,8 @@ def spectrum_similarity(
     norm_y: float = 1.0,
     baseline: str = "clip",
 ) -> dict[str, object]:
+    for name, value in (("min_bin_width", min_bin_width), ("norm_x", norm_x), ("norm_y", norm_y)):
+        _require_finite(name, value)
     if ppm_range is None:
         lo = max(float(np.min(spectrum_x.ppm)), float(np.min(spectrum_y.ppm)))
         hi = min(float(np.max(spectrum_x.ppm)), float(np.max(spectrum_y.ppm)))
@@ -217,6 +252,7 @@ def spectrum_similarity(
         lo, hi = sorted(ppm_range)
     if hi <= lo:
         raise ValueError("The two spectra do not have an overlapping ppm range")
+    _require_finite("ppm_range width", hi - lo)
 
     ppm_x, int_x = prepare_spectrum(spectrum_x, lo, hi, baseline=baseline)
     ppm_y, int_y = prepare_spectrum(spectrum_y, lo, hi, baseline=baseline)
@@ -346,6 +382,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+@_cli_errors
 def main(argv: Iterable[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     ppm_range = None
@@ -384,7 +421,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             show=args.show,
         )
         if saved_path is not None:
-            print(f"plot: {saved_path}")
+            print(f"plot: {saved_path}", file=sys.stderr if args.json else sys.stdout)
     return 0
 
 

@@ -1,10 +1,13 @@
+import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from hsqc_similarity import (
     Spectrum2D,
     hsqc_similarity,
+    main,
     read_bruker_2d,
     save_similarity_plot_2d,
 )
@@ -63,6 +66,29 @@ def test_related_2d_spectrum_scores_higher_than_unrelated():
     assert 0.0 <= shifted_score <= 1.0
 
 
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_nonfinite_intensity_is_rejected_only_inside_the_window(bad):
+    clean = make_spectrum([(7.0, 120.0, 0.1, 1.5, 1.0)], "clean")
+    broken = make_spectrum([(7.0, 120.0, 0.1, 1.5, 1.0)], "broken")
+    broken.intensity[0, 0] = bad
+
+    with pytest.raises(ValueError, match="broken contains non-finite"):
+        hsqc_similarity(clean, broken)
+    window = dict(range_f2=(5, 9), range_f1=(100, 140))
+    assert hsqc_similarity(clean, broken, **window)["similarity"] == 1.0
+
+
+@pytest.mark.parametrize("name, value", [
+    ("min_bin_width_f2", 0.0), ("min_bin_width_f1", -1.0), ("min_bin_width_f2", np.nan),
+    ("norm_x", 0.0), ("norm_y", -2.0), ("smooth_f2", -1.0), ("smooth_f1", np.nan),
+    ("rotate_deg", np.nan), ("range_f2", (0.0, np.inf)), ("range_f1", (0.0, np.inf)),
+])
+def test_invalid_numeric_options_are_rejected(name, value):
+    spectrum = make_spectrum([(7.0, 120.0, 0.1, 1.5, 1.0)], "synthetic")
+    with pytest.raises(ValueError, match=name):
+        hsqc_similarity(spectrum, spectrum, **{name: value})
+
+
 def _write_procs(path, si, offset, sw, sf, xdim):
     path.write_text(
         "\n".join(
@@ -109,6 +135,19 @@ def test_reads_minimal_bruker_processed_2d(tmp_path):
     np.testing.assert_array_equal(spectrum.intensity, matrix)
     assert spectrum.ppm_f2[0] == 10.0
     assert spectrum.ppm_f1[0] == 160.0
+
+
+def test_json_stdout_stays_parseable_with_plot(tmp_path, capsys):
+    np.arange(16, dtype="<i4").tofile(tmp_path / "2rr")
+    _write_procs(tmp_path / "procs", 4, offset=10, sw=5000, sf=500, xdim=4)
+    _write_procs(tmp_path / "proc2s", 4, offset=160, sw=20000, sf=125, xdim=4)
+    data = str(tmp_path / "2rr")
+
+    assert main([data, data, "--json", "--plot", str(tmp_path / "plot.png")]) == 0
+
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)["similarity"] == 1.0
+    assert "plot.png" in captured.err
 
 
 def test_saves_similarity_plot_2d(tmp_path):

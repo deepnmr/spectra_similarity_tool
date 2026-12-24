@@ -35,6 +35,7 @@ import numpy as np
 
 from hsqc_similarity import _gaussian_kernel, _paired_range, _smooth_axis, read_bruker_2d, Spectrum2D
 from hsqc_methods import _overlap_ranges, _window
+from spectrum_similarity import _cli_errors, _require_finite
 
 
 @dataclass(frozen=True)
@@ -58,10 +59,17 @@ def render_image(
     intensity_p: float = 1.0,
 ) -> RenderedImage:
     """Rebin a spectrum onto a shared fixed grid and blur by the physical linewidth."""
-    win = _window(spectrum, range_f2, range_f1, baseline=baseline, norm=1.0)
-
     lo2, hi2 = sorted(range_f2)
     lo1, hi1 = sorted(range_f1)
+    for name, value in (
+        ("step_f2", step_f2), ("step_f1", step_f1), ("intensity_p", intensity_p),
+        ("range_f2 width", hi2 - lo2), ("range_f1 width", hi1 - lo1),
+    ):
+        _require_finite(name, value)
+    _require_finite("sigma_f2", sigma_f2, allow_zero=True)  # 0 means no blur
+    _require_finite("sigma_f1", sigma_f1, allow_zero=True)
+    win = _window(spectrum, range_f2, range_f1, baseline=baseline, norm=1.0)
+
     nb2 = max(1, int(round((hi2 - lo2) / step_f2)))
     nb1 = max(1, int(round((hi1 - lo1) / step_f1)))
     edges2 = np.linspace(lo2, hi2, nb2 + 1)
@@ -233,8 +241,7 @@ def local_contrast_similarity(
         ("sigma_f2", sigma_f2), ("sigma_f1", sigma_f1),
         ("step_f2", step_f2), ("step_f1", step_f1),
     ):
-        if not np.isfinite(value) or value <= 0:
-            raise ValueError(f"{name} must be finite and greater than zero")
+        _require_finite(name, value)
     for name, supplied in (("range_f2", range_f2), ("range_f1", range_f1)):
         if supplied is not None and not np.all(np.isfinite(supplied)):
             raise ValueError(f"{name} must contain only finite values")
@@ -276,6 +283,7 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+@_cli_errors
 def main(argv: Iterable[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     range_f2 = _paired_range(args.f2_min, args.f2_max, "f2")
