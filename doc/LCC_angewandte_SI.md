@@ -366,13 +366,13 @@ self-score exactly 1.
 | comparison | Bin (Bodis 2009) | Bin + 45° | Tree (Castillo 2013) | NN (Pierens 2012) | ECHOS (Amezcua 2013) | **STCC** |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
 | 2 vs 2 (self) | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | **1.0000** |
-| 2 vs 4 | 0.9224 | 0.9420 | 0.9656 | 0.9953 | 0.9512 | **0.9819** |
+| 2 vs 4 | 0.9224 | 0.9420 | 0.9657 | 0.9953 | 0.9512 | **0.9819** |
 | 2 vs 6 | 0.9100 | 0.9331 | 0.9751 | 0.9934 | 0.9217 | **0.9663** |
-| 2 vs 8 | 0.8850 | 0.9123 | 0.9553 | 0.9914 | 0.8949 | **0.9499** |
-| 2 vs 10 | 0.8865 | 0.9159 | 0.9642 | 0.9910 | 0.8899 | **0.9467** |
-| 2 vs 12 | 0.8670 | 0.8965 | 0.9548 | 0.9895 | 0.8588 | **0.9262** |
-| 2 vs 14 | 0.8555 | 0.8892 | 0.9606 | 0.9878 | 0.8341 | **0.9090** |
-| **2 vs OAA** | 0.4606 | 0.5211 | 0.7925 | 0.9586 | 0.1187 | **0.1949** |
+| 2 vs 8 | 0.8850 | 0.9123 | 0.9554 | 0.9914 | 0.8949 | **0.9499** |
+| 2 vs 10 | 0.8865 | 0.9159 | 0.9643 | 0.9911 | 0.8899 | **0.9467** |
+| 2 vs 12 | 0.8670 | 0.8965 | 0.9549 | 0.9895 | 0.8588 | **0.9262** |
+| 2 vs 14 | 0.8555 | 0.8892 | 0.9607 | 0.9878 | 0.8341 | **0.9090** |
+| **2 vs OAA** | 0.4606 | 0.5211 | 0.7919 | 0.9586 | 0.1187 | **0.1949** |
 | separation | 0.43 | 0.39 | 0.17 | 0.03 | 0.77 | **0.75** |
 | margin | 0.39 | 0.37 | 0.16 | 0.03 | 0.72 | **0.71** |
 
@@ -413,7 +413,7 @@ self-scores 1.
 | **Local Contrast (experimental)** | 0.752 | 0.661 | 0.022 | 0.138 |
 | Bin (Bodis 2009) | 0.817 | 0.753 | 0.461 | 0.500 |
 | Bin + 45° | 0.865 | 0.810 | 0.521 | 0.563 |
-| Quad-tree (Castillo 2013) | 0.946 | 0.912 | 0.793 | 0.749 |
+| Quad-tree (Castillo 2013) | 0.946 | 0.912 | 0.792 | 0.748 |
 | Nearest neighbour (Pierens 2012) | 0.986 | 0.983 | 0.959 | 0.962 |
 | Cosine, un-centred (STCC ablation) | 0.897 | 0.853 | 0.360 | 0.507 |
 | ECHOS (Amezcua 2013; box bin, no lineshape) | 0.781 | 0.708 | 0.119 | 0.252 |
@@ -426,7 +426,7 @@ self-scores 1.
 | **Local Contrast (experimental)** | **0.672** | **0.523** |
 | Bin (Bodis 2009) | 0.337 | 0.253 |
 | Bin + 45° | 0.323 | 0.247 |
-| Quad-tree (Castillo 2013) | 0.176 | 0.119 |
+| Quad-tree (Castillo 2013) | 0.177 | 0.120 |
 | Nearest neighbour (Pierens 2012) | 0.026 | 0.021 |
 | Cosine, un-centred (STCC ablation) | 0.464 | 0.346 |
 | ECHOS (Amezcua 2013; box bin, no lineshape) | 0.596 | 0.456 |
@@ -480,7 +480,7 @@ mean-centring (§S6b), included here as the ablation baseline and computed by th
 | Bin (Bodis 2009) | 0.748 | 0.073 | 0.675 | 0.212 |
 | Bin + 45° | 0.768 | 0.096 | 0.672 | 0.194 |
 | ECHOS (Amezcua 2013; box bin, no lineshape) | 0.666 | 0.000 | 0.665 | 0.060 |
-| Quad-tree (Castillo 2013) | 0.914 | 0.502 | 0.413 | 0.069 |
+| Quad-tree (Castillo 2013) | 0.914 | 0.502 | 0.412 | 0.068 |
 | Nearest neighbour (Pierens 2012) | 0.997 | 0.898 | 0.099 | 0.041 |
 | Cosine, un-centred (STCC ablation) | 0.747 | 0.002 | 0.744 | 0.373 |
 | **STCC (default)** | 0.746 | 0.002 | 0.745 | 0.374 |
@@ -497,9 +497,9 @@ nothing (see the ablation, §S10).
 | pair | Bin | Tree | NN | ECHOS | Cosine | STCC | Local Contrast |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | menthol (1H offset) | 0.734 | 0.967 | 0.988 | 0.064 | 0.421 | 0.421 | **0.467** |
-| rotenone (intensity scale) | 0.323 | 0.839 | 1.000 | 0.389 | 0.389 | 0.388 | **0.727** |
+| rotenone (intensity scale) | 0.323 | 0.838 | 1.000 | 0.389 | 0.389 | 0.388 | **0.727** |
 | santonin | 0.973 | 0.993 | 1.000 | 1.000 | 1.000 | 1.000 | 0.999 |
-| chartreusin | 0.813 | 0.852 | 0.999 | 0.883 | 0.930 | 0.930 | 0.932 |
+| chartreusin | 0.813 | 0.850 | 0.999 | 0.883 | 0.930 | 0.930 | 0.932 |
 | indanone | 0.897 | 0.923 | 1.000 | 0.992 | 0.992 | 0.992 | 0.997 |
 
 Over a large common window a different small molecule still supplies *some* peak near every peak
@@ -689,7 +689,7 @@ compound-cluster interval; top-1 and MRR [25] use the 10-spectrum retrieval libr
 | Bin (Bodis 2009) | 0.675 | 0.458–0.816 | 1.00 | 1.00 |
 | Bin + 45° | 0.672 | 0.451–0.794 | 1.00 | 1.00 |
 | ECHOS (Amezcua 2013; box bin, no lineshape) | 0.665 | 0.315–0.973 | 1.00 | 1.00 |
-| Quad-tree (Castillo 2013) | 0.413 | 0.208–0.564 | 1.00 | 1.00 |
+| Quad-tree (Castillo 2013) | 0.412 | 0.206–0.564 | 1.00 | 1.00 |
 | Nearest neighbour (Pierens 2012) | 0.099 | 0.066–0.132 | 1.00 | 1.00 |
 
 \newpage

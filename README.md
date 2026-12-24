@@ -162,7 +162,8 @@ experiment/
 
 It reads `SI`, `OFFSET`, `SW_p`, `SF`, and `XDIM` from `procs`/`proc2s`, plus
 `BYTORDP`, `DTYPP`, and `NC_proc` from `procs`, to decode `2rr` and build both
-ppm axes.
+ppm axes. `XDIM` must evenly divide `SI`, because the format defines no partial tiles;
+any other layout is rejected, except full-width tiles, which are plain row-major.
 
 Defaults:
 
@@ -214,6 +215,9 @@ python3 hsqc_methods.py exp1 exp2 --method nn         # Pierens et al. 2012
 - **Nearest-neighbour peaks (Pierens 2012)** picks peaks from both spectra,
   matches each to its nearest neighbour in the other, and maps the average
   peak-to-peak distance `d` to `1/(1+d)`.
+
+Both measure distances with the common comparison window scaled to a unit square, so
+identical peaks match however far each spectrum was recorded. That window must be finite.
 
 `hsqc_lcc.py` implements STCC, an experimental local-contrast variant, and the ECHOS baseline:
 
@@ -345,6 +349,9 @@ experiment/
 
 It uses `SI`, `OFFSET`, `SW_p`, `SF`, `BYTORDP`, `DTYPP`, and `NC_proc` from
 `procs` to decode the data and build the ppm axis.
+
+Without `--procno`, the 1D and 2D readers use the lowest-numbered `pdata` folder that
+holds processed data (2 before 10).
 
 ## Test
 
